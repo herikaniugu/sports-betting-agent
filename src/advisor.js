@@ -379,9 +379,7 @@ function askAdvisor(question, answerId) {
 }
 
 function showAdvisorDialog() {
-  if (advisorWideQuery.matches && typeof els.advisorDialog.show === 'function') els.advisorDialog.show();
-  else if (typeof els.advisorDialog.showModal === 'function') els.advisorDialog.showModal();
-  else els.advisorDialog.setAttribute('open', '');
+  showDialog(els.advisorDialog, !advisorWideQuery.matches);
   els.advisorToggle.setAttribute('aria-expanded', 'true');
   advisorDialogGuard = true;
   setTimeout(() => { advisorDialogGuard = false; }, 250);
@@ -405,11 +403,7 @@ function openAdvisorDialog() {
 
 function closeAdvisorDialog(force = false) {
   if (!force && advisorDialogGuard) return;
-  if (typeof els.advisorDialog.close === 'function') els.advisorDialog.close();
-  else {
-    els.advisorDialog.removeAttribute('open');
-    els.advisorToggle.setAttribute('aria-expanded', 'false');
-  }
+  closeDialog(els.advisorDialog);
 }
 
 function syncAdvisorMode() {

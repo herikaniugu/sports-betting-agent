@@ -1,9 +1,9 @@
 # Sports Betting - AI Agent Design
 
 ## Scope
-Documents the current demo-only Sports Betting dashboard: public SportyBet multi-sport odds, today/live separation, filters, picks, model stats, and a local betslip. The page title is `Sports Betting - AI Agent`; the text-only brand mark is `SPORTS BETTING` with no logo.
+Documents the current demo-only Sports Betting dashboard: public SportyBet multi-sport odds, today/live separation, filters, picks, model stats, and a local betslip. The page title is `Sports Betting Agent - Free Parlay Builder`; the splash and sidebar keep the text-only `SPORTS BETTING AGENT` mark while the topbar uses a small inline SVG `brand-logo`.
 
-The runtime stack is plain HTML, CSS, and classic JavaScript with no framework, database, login, or account state. A local Node server provides static files and the same `/api/data` endpoint used by Vercel. No in-app wagering, balances, promotions, payments, or persistent server-side user state exist. The only external action is the `Bet on site` link in the betslip, which redirects to `https://sportybet.com`.
+The runtime stack is plain HTML, CSS, and classic JavaScript with no framework, database, login, or account state. A local Node server provides static files and the same `/api/data` endpoint used by Vercel. No in-app wagering, balances, promotions, payments, or persistent server-side user state exist. External links are the betslip `Bet on site` link to `https://www.sportybet.com/tz/sport/football/today` and the WhatsApp contact link; both use HTTPS and `rel="noopener noreferrer"`.
 
 ## Architecture
 
@@ -95,11 +95,6 @@ Typical today row:
   "home": "Home Team",
   "away": "Away Team",
   "odds": [1.55, 4.1, 5.2],
-  "dc": {
-    "Home or Draw": 1.73,
-    "Draw or Away": 1.3,
-    "Home or Away": 1.28
-  },
   "ou": 2.5,
   "over": 2.08,
   "under": 1.73,
@@ -107,8 +102,6 @@ Typical today row:
   "phase": "today"
 }
 ```
-
-`dc` values are scraped from SportyBet market `10` and keyed by outcome desc. The UI orders them as `1X`, `X2`, `12`. If scraped values are missing, the client derives fair fallback odds from normalized 1X2 probabilities.
 
 Live rows add `live: true`, `minute`, `status`, and `score`. `minute` is the raw `playedSeconds` value when present, otherwise `matchStatus`, otherwise `LIVE`. Today rows do not carry a `live: false` field, and unused fields such as `period` are omitted.
 
@@ -139,18 +132,18 @@ It accepts only `GET`. Vercel returns a 15-second CDN cache; the local server re
 - Three-way events fit Poisson lambdas against 1X2 and Over/Under probabilities, then produce score probabilities and top scorelines.
 - Two-way events use a clamped logistic transform of normalized moneyline probability and a separate transform for Over/Under.
 - Home/away strength sliders shift the two-way result and scale fitted three-way lambdas.
-- Derived values include fair odds, edge, `EV`, and Kelly diagnostics. These are illustrative, not guarantees.
+- Derived values include fair odds, edge, `EV`, and Kelly diagnostics. Stats EV uses favorite-tilted calibrated probabilities, so shorter odds show higher EV; these are illustrative, not guarantees.
 
 ## UI structure
 
 ### Topbar
-Contains the `SPORTS BETTING` mark, `SPORTYBET API` pill, update-status label, and solid green `Bet Advisor` button. At `<=1000px` it also shows the betslip toggle; the API pill and status text are hidden there. The topbar wraps at `<=640px`. There is no user chip or logo.
+Contains a small inline SVG `brand-logo`, the text `brand-mark` `SPORTS BETTING AGENT` above `640px`, `api-pill` with `SPORTYBET API`, update-status label, `Donate`, and solid green `Bet Advisor` button. At `<=1000px` it also shows the betslip toggle and hides the status text; the `api-pill` stays visible. Between `641` and `700px` the gaps, padding, and control sizing tighten without hiding the brand mark or API pill. At `<=640px` the topbar hides the `brand-mark` and `api-pill`, keeps the `brand-logo`, and the sidebar keeps the text mark plus `api-pill` while `Donate` and all other controls stay visible on one line. There is no user chip.
 
 ### Splash
-Covers the first paint with the text-only `SPORTS BETTING` mark, a slim animated progress bar, and a status line. It waits for the first `/api/data` response, applies that snapshot, then hides after a short minimum display time. If the first request fails, it still hides so the retry loop and error status are visible.
+Covers the first paint with the text-only `SPORTS BETTING AGENT` mark, a slim animated progress bar, and a status line. It waits for the first `/api/data` response, applies that snapshot, then hides after a short minimum display time. If the first request fails, it still hides so the retry loop and error status are visible.
 
 ### Sidebar
-Holds schedule and sport navigation. On desktop it is sticky. At `<=1000px` it becomes a fixed drawer and includes the `SPORTS BETTING` mark and `SPORTYBET API` pill.
+Holds schedule and sport navigation. On desktop it is sticky. At `<=1000px` it becomes a fixed drawer and includes the `SPORTS BETTING AGENT` mark and `api-pill` with `SPORTYBET API`.
 
 ### Toolbar
 Contains market tabs (`3way`, `ou`), min odds, min probability, and league filter. It is sticky below the topbar. Sport/phase navigation is in the sidebar; bet mode is in the betslip. Over / Under hides matches without O/U lines.
@@ -159,10 +152,10 @@ Contains market tabs (`3way`, `ou`), min odds, min probability, and league filte
 Uses the main document scroller. Date, league, and match rows share one grid so time, teams, and odds stay aligned. Date and league headers stick below the toolbar. 3 Way / 2 Way rows show 1/X/2 with an empty draw cell for two-way sports; Over / Under rows show the line under Goals and Over/Under odds in their own columns. Live rows also show status/time and score.
 
 ### Insights column
-Uses `High Probability Picks` and `Betslip Generator` tabs. The picks tab displays picks and folds with a `Max folds` number input defaulting to `12`; the limit caps displayed picks, total fold odds, and the bets loaded by `Add folds`. The betslip generator tab offers a `Legs` number input defaulting to `3` (range `2-10`) and ranks the top five combinations from up to 12 qualifying picks by combined model edge; `Add` loads that combination as a multiple betslip. The panel is sticky/full-height on wide screens and stacks below the matches on narrower screens. Detailed model stats open through each pick's `Stats` button, with an adjacent `Add` button that hides once the pick is in the betslip and returns after that bet is removed.
+Uses `Picks`, `Split Bets`, and `Generate` tabs. The Picks tab displays picks and folds with a `Max folds` number input defaulting to `12`; the limit caps displayed picks, total fold odds, and the bets loaded by `Add folds`. The Generate tab's `Betslip Generator` panel offers a `Max folds` number input defaulting to `3` with no upper limit and ranks the top five combinations from up to 12 qualifying picks by combined model edge; `Add` loads that combination as a multiple betslip. The split bets tab offers a `Max folds` input (default `3`, range `2-6`) that sets picks per split; the top qualifying picks are grouped in order, so `3` produces `a+b+c` and `d+e+f`. Each row displays total odds as the product of its leg odds and loads that split into the multiple-mode betslip using the shared stake. The panel is sticky/full-height on wide screens and stacks below the matches on narrower screens. Detailed model stats open through each pick's `Stats` button, with an adjacent `Add` button that hides once the pick is in the betslip and returns after that bet is removed.
 
 ### Betslip
-Contains `Single`, `Multiple`, and `System` mode buttons, the bet list, stake input, totals led by a `Hit Probability` label from market probabilities, the `Bet on site` link, and a local-analysis disclaimer. Entries are unique by match ID, market, and selection; reselecting a line updates its odds/probability instead of duplicating it. It is sticky/full-height on desktop and a fixed drawer opened by the topbar `Betslip` toggle or bottom-right FAB on small screens.
+Contains `Single`, `Multiple`, and `System` mode buttons with `Multiple` active by default, the bet list, stake input, totals led by a `Hit Probability` label from market probabilities, a `Copy betslip data` button that appears only when the slip has entries, the `Bet on site` link, and a local-analysis disclaimer. The JSON payload includes match, market, selection, odds, probabilities, stake mode, stake, totals, and an `automation` hint for external Playwright MCP use that requires explicit confirmation before submission; the app itself places no wagers. Entries are unique by match ID, market, and selection; reselecting a line updates its odds/probability instead of duplicating it. It is sticky/full-height on desktop and a fixed drawer opened by the topbar `Betslip` toggle or bottom-right FAB on small screens.
 
 ### Donate
 A topbar `Donate` button opens a compact modal stating that this software is part of the free software community. It names Heri Kaniugu, offers suggested amounts of `5 USDT`, `10 USDT`, `1000 TSHS`, and `5000 TSHS`, and shows M-Pesa `0764181161`, Mixx by Yas `0670929342`, and Binance Pay ID `61934534`. Selecting an amount highlights it and shows the matching payment route. A custom amount field can add another chip by currency keyword. Each payment option has a copy button with inline confirmation. Donations are optional, and the dialog displays details only and processes no payments.
@@ -185,7 +178,9 @@ Breakpoints:
 - Colors: `--bg #0d1117`, `--surface #161b22`, `--surface-2 #21262d`, `--border #30363d`, `--text #e6edf3`, `--muted #8b949e`, `--accent #3fb950`, `--accent-solid #238636`, `--danger #f85149`.
 - Green scrollbar thumb on dark track.
 - Range inputs use a slim rounded track, green fill, and compact green thumb; `--range-fill` is synced in JS.
-- Favicon is a minimal flat black circle with a white italic `S`; no emojis or extra betting UI beyond `Bet on site`.
+- Favicon is a minimal flat black circle with a white italic `S`; no emojis and no extra betting UI beyond the local betslip, `Copy betslip data`, `Bet on site`, and WhatsApp link.
+- Focus indicators use a two-pixel accent outline. Drawers trap `Tab`, close on `Escape`, and restore focus to their trigger. Dialogs restore focus on close; modal dialogs use native focus trapping.
+- Insight and market tablists support `Left`, `Right`, `Home`, and `End`; toggles expose `aria-expanded`/`aria-controls`.
 
 ## Auto update
 Auto update is the only fetch path. The splash waits for the first `/api/data` response, then a 15-second interval keeps refreshing. The status label always begins with `Auto`. There are no manual controls, no static snapshot mode, no dynamic mode switch, no data-file reload, and no scheduled workflow.
@@ -198,6 +193,8 @@ Failed refreshes do not clear the current snapshot; the status shows `Auto · up
 - Deployment uses `framework: null`, an empty build command, and root output so Vercel does not look for a Node entrypoint. It serves committed minified assets without source maps; `/api/data` uses `api/_scrape.js` inside the function bundle; raw `src/*.js`, `styles.css`, `data.js`, and tooling return `404`.
 - `LICENSE` and the betslip notice state ownership and prohibit copying or reuse without permission. These are deterrents, not access control.
 - Scraped fields are escaped before `innerHTML`; no `eval` or `new Function` is used.
+- The client drops malformed match rows before rendering and reports API failures with a generic message while logging details server-side.
+- `api/data.js` and `server.js` also send `Permissions-Policy`, and the page CSP includes `upgrade-insecure-requests`.
 - No secrets are stored in the project, and no scheduled workflow exists.
 
 ## Verification

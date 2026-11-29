@@ -2,6 +2,8 @@ document.addEventListener('input', event => {
   if (event.target.matches('input[type="range"]')) syncRangeFill(event.target);
 });
 
+let copyFeedbackTimer = null;
+
 els.minOdds.addEventListener('input', event => {
   state.minOdds = Number(event.target.value);
   els.minOddsValue.textContent = dec(state.minOdds);
@@ -42,6 +44,17 @@ els.parlayLegs.addEventListener('change', () => {
   renderParlays();
 });
 
+els.splitSize.addEventListener('input', event => {
+  state.splitSize = event.target.value;
+  renderSplits();
+});
+
+els.splitSize.addEventListener('change', () => {
+  state.splitSize = splitSize();
+  els.splitSize.value = state.splitSize;
+  renderSplits();
+});
+
 function handleAdjustInput(event) {
   const input = event.target.closest('[data-adjust]');
   if (!input) return;
@@ -67,14 +80,40 @@ els.leagueFilter.addEventListener('change', event => {
   renderPicks();
 });
 
-document.querySelectorAll('.tab').forEach(tab => {
-  tab.addEventListener('click', () => {
-    state.market = tab.dataset.market;
-    document.querySelectorAll('.tab').forEach(t => t.classList.toggle('active', t === tab));
-    renderMatches();
-    renderPicks();
+function selectMarketTab(tab) {
+  state.market = tab.dataset.market;
+  document.querySelectorAll('.tab').forEach(item => {
+    const active = item === tab;
+    item.classList.toggle('active', active);
+    item.setAttribute('aria-selected', String(active));
   });
+  renderMatches();
+  renderPicks();
+}
+
+document.querySelectorAll('.tab').forEach(tab => {
+  tab.addEventListener('click', () => selectMarketTab(tab));
 });
+
+function wireTabList(container, tabs, onSelect) {
+  if (!container) return;
+  container.addEventListener('keydown', event => {
+    const index = tabs.indexOf(document.activeElement);
+    if (index < 0) return;
+    let next = -1;
+    if (event.key === 'ArrowRight') next = (index + 1) % tabs.length;
+    else if (event.key === 'ArrowLeft') next = (index - 1 + tabs.length) % tabs.length;
+    else if (event.key === 'Home') next = 0;
+    else if (event.key === 'End') next = tabs.length - 1;
+    else return;
+    event.preventDefault();
+    tabs[next].focus();
+    onSelect(tabs[next]);
+  });
+}
+
+wireTabList(document.querySelector('.insight-tabs'), Array.from(document.querySelectorAll('[data-insight-tab]')), tab => setInsightTab(tab.dataset.insightTab));
+wireTabList(document.querySelector('.tabs'), Array.from(document.querySelectorAll('.tab')), selectMarketTab);
 
 document.querySelectorAll('[data-phase]').forEach(button => {
   button.addEventListener('click', () => {
@@ -147,11 +186,18 @@ els.parlays.addEventListener('click', event => {
   if (window.innerWidth <= 1000 && !els.betslip.classList.contains('open')) toggleDrawer(els.betslip);
 });
 
-els.statsDialogClose.addEventListener('click', () => {
-  if (!statsDialogGuard) els.statsDialog.close();
+els.splits.addEventListener('click', event => {
+  const button = event.target.closest('[data-split-index]');
+  if (!button) return;
+  const option = splitOptions()[Number(button.dataset.splitIndex)];
+  if (!option) return;
+  loadSplit(option);
+  if (window.innerWidth <= 1000 && !els.betslip.classList.contains('open')) toggleDrawer(els.betslip);
 });
+
+els.statsDialogClose.addEventListener('click', closeStatsDialog);
 els.statsDialog.addEventListener('click', event => {
-  if (event.target === els.statsDialog && !statsDialogGuard) els.statsDialog.close();
+  if (event.target === els.statsDialog && !statsDialogGuard) closeStatsDialog();
 });
 
 els.betList.addEventListener('click', event => {
@@ -185,6 +231,47 @@ els.clearBets.addEventListener('click', () => {
   renderPicks();
 });
 
+async function copyText(text) {
+  try {
+    if (navigator.clipboard && window.isSecureContext) {
+      await navigator.clipboard.writeText(text);
+      return true;
+    }
+  } catch (error) {}
+  const active = document.activeElement;
+  const textarea = document.createElement('textarea');
+  textarea.value = text;
+  textarea.setAttribute('readonly', '');
+  textarea.style.position = 'fixed';
+  textarea.style.top = '0';
+  textarea.style.left = '0';
+  textarea.style.width = '1px';
+  textarea.style.height = '1px';
+  textarea.style.opacity = '0';
+  document.body.appendChild(textarea);
+  textarea.focus();
+  textarea.select();
+  let copied = false;
+  try {
+    copied = document.execCommand('copy');
+  } catch (error) {}
+  textarea.remove();
+  if (active && typeof active.focus === 'function') active.focus();
+  return copied;
+}
+
+els.copyBetsJson.addEventListener('click', async () => {
+  if (!state.bets.length) return;
+  const copied = await copyText(JSON.stringify(betslipJson(), null, 2));
+  clearTimeout(copyFeedbackTimer);
+  els.copyBetsJson.textContent = copied ? 'Copied!' : 'Copy failed';
+  els.copyBetsJson.classList.toggle('copied', copied);
+  copyFeedbackTimer = setTimeout(() => {
+    els.copyBetsJson.textContent = 'Copy betslip data';
+    els.copyBetsJson.classList.remove('copied');
+  }, 1400);
+});
+
 els.stake.addEventListener('input', () => {
   renderBets();
   renderParlays();
@@ -213,13 +300,56 @@ function loadMultiple(items) {
   renderPicks();
 }
 
+function loadSplit(option) {
+  if (!option || !option.legs.length) return;
+  const stake = Number(els.stake.value) || 1000;
+  state.bets = option.legs.map(item => ({
+    match: item.match,
+    market: item.line.market,
+    selection: item.line.selection,
+    odds: item.line.odds,
+    prob: item.line.prob,
+    modelP: Number(item.modelP ?? modelProb(item.match, modelFor(item.match), item.line)),
+    stake
+  }));
+  state.betMode = 'multiple';
+  document.querySelectorAll('[data-mode]').forEach(button => button.classList.toggle('active', button.dataset.mode === 'multiple'));
+  renderBets();
+  renderPicks();
+}
+
 els.addFolds.addEventListener('click', () => {
   loadMultiple(highProbabilityMatches().slice(0, foldLimit()));
   if (window.innerWidth <= 1000 && !els.betslip.classList.contains('open')) toggleDrawer(els.betslip);
 });
 
-document.getElementById('menuToggle').addEventListener('click', () => toggleDrawer(els.sidebar));
-document.getElementById('betslipToggle').addEventListener('click', () => toggleDrawer(els.betslip));
+els.menuToggle.addEventListener('click', () => toggleDrawer(els.sidebar));
+els.betslipToggle.addEventListener('click', () => toggleDrawer(els.betslip));
 els.betslipFab.addEventListener('click', () => toggleDrawer(els.betslip));
 document.getElementById('betslipClose').addEventListener('click', closeDrawers);
 els.overlay.addEventListener('click', closeDrawers);
+
+[els.statsDialog, els.donateDialog, els.advisorDialog].forEach(dialog => {
+  dialog.addEventListener('close', () => restoreDialogFocus(dialog));
+});
+
+document.addEventListener('keydown', event => {
+  const openDrawer = els.sidebar.classList.contains('open') ? els.sidebar : els.betslip.classList.contains('open') ? els.betslip : null;
+  if (event.key === 'Escape') {
+    if (openDrawer) {
+      event.preventDefault();
+      closeDrawers();
+    } else if (els.statsDialog.open) {
+      event.preventDefault();
+      closeStatsDialog();
+    } else if (els.donateDialog.open) {
+      event.preventDefault();
+      closeDonateDialog();
+    } else if (els.advisorDialog.open && advisorWideQuery.matches) {
+      event.preventDefault();
+      closeAdvisorDialog(true);
+    }
+    return;
+  }
+  if (event.key === 'Tab' && openDrawer) trapFocus(event, openDrawer);
+});

@@ -22,13 +22,22 @@ function relativeTime(timestamp) {
   return days + (days === 1 ? ' day ago' : ' days ago');
 }
 
+function isValidMatch(match) {
+  if (!match || !Number.isFinite(Number(match.id)) || typeof match.home !== 'string' || typeof match.away !== 'string' || typeof match.time !== 'string') return false;
+  if (!Array.isArray(match.odds) || match.odds.length < 2 || match.odds.some(value => !Number.isFinite(Number(value)) || Number(value) <= 0)) return false;
+  if (match.noOu) return true;
+  return [match.ou, match.over, match.under].every(value => Number.isFinite(Number(value)) && Number(value) > 0);
+}
+
 async function fetchSnapshot() {
   const response = await fetch('/api/data', { cache: 'no-store' });
   const result = await response.json().catch(() => ({}));
   if (!response.ok || !result.ok || typeof result.updatedAt !== 'string' || !Array.isArray(result.matches)) {
     throw new Error('Invalid API snapshot');
   }
-  return result;
+  const matches = result.matches.filter(isValidMatch);
+  if (result.matches.length && !matches.length) throw new Error('Invalid API snapshot');
+  return { ...result, matches };
 }
 
 function applySnapshot(next) {

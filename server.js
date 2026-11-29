@@ -17,7 +17,8 @@ const securityHeaders = {
   'Referrer-Policy': 'no-referrer',
   'X-Frame-Options': 'DENY',
   'X-Robots-Tag': 'noindex, nofollow, noarchive',
-  'Content-Security-Policy': "default-src 'self'; script-src 'self'; style-src 'self'; connect-src 'self'; img-src 'self'; font-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'"
+  'Permissions-Policy': 'camera=(), microphone=(), geolocation=(), payment=(), usb=()',
+  'Content-Security-Policy': "default-src 'self'; script-src 'self'; style-src 'self'; connect-src 'self'; img-src 'self'; font-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'; upgrade-insecure-requests"
 };
 
 function json(res, status, value) {
@@ -52,7 +53,8 @@ const server = http.createServer(async (req, res) => {
         bySport: snapshot.bySport
       });
     } catch (error) {
-      json(res, 500, { ok: false, error: error.message });
+      console.error('Snapshot failed:', error);
+      json(res, 500, { ok: false, error: 'Unable to load odds' });
     }
     return;
   }

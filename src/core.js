@@ -6,10 +6,11 @@ const state = {
   phase: 'today',
   selectedId: null,
   market: '3way',
-  betMode: 'single',
+  betMode: 'multiple',
   maxFolds: 12,
   insightTab: 'picks',
   parlayLegs: 3,
+  splitSize: 3,
   modelAdjust: { home: 1, away: 1 },
   bets: []
 };
@@ -33,6 +34,10 @@ const els = {
   parlayLegs: document.getElementById('parlayLegs'),
   parlaySummary: document.getElementById('parlaySummary'),
   parlays: document.getElementById('parlays'),
+  splitPanel: document.getElementById('splitPanel'),
+  splitSize: document.getElementById('splitSize'),
+  splitSummary: document.getElementById('splitSummary'),
+  splits: document.getElementById('splits'),
   minOdds: document.getElementById('minOdds'),
   minOddsValue: document.getElementById('minOddsValue'),
   minProb: document.getElementById('minProb'),
@@ -49,6 +54,7 @@ const els = {
   betCount: document.getElementById('betCount'),
   betslipFab: document.getElementById('betslipFab'),
   clearBets: document.getElementById('clearBets'),
+  copyBetsJson: document.getElementById('copyBetsJson'),
   stake: document.getElementById('stake'),
   sharedStakeRow: document.getElementById('sharedStakeRow'),
   totalOdds: document.getElementById('totalOdds'),
@@ -73,6 +79,8 @@ const els = {
   advisorScroll: document.querySelector('.advisor-scroll'),
   advisorForm: document.getElementById('advisorForm'),
   advisorInput: document.getElementById('advisorInput'),
+  menuToggle: document.getElementById('menuToggle'),
+  betslipToggle: document.getElementById('betslipToggle'),
   sidebar: document.getElementById('sidebar'),
   betslip: document.getElementById('betslip'),
   overlay: document.getElementById('drawerOverlay')
@@ -88,7 +96,12 @@ function foldLimit() {
 function parlayLegCount() {
   const raw = Number(state.parlayLegs);
   if (!String(state.parlayLegs).trim() || !Number.isFinite(raw)) return 3;
-  return Math.min(10, Math.max(2, Math.floor(raw)));
+  return Math.max(2, Math.floor(raw));
+}
+function splitSize() {
+  const raw = Number(state.splitSize);
+  if (!String(state.splitSize).trim() || !Number.isFinite(raw)) return 3;
+  return Math.min(6, Math.max(2, Math.floor(raw)));
 }
 function sportOf(match) { return match.sport || 'Football'; }
 function phaseOf(match) { return match.phase || 'today'; }
@@ -97,4 +110,63 @@ function fair(prob) { return 1 / prob; }
 
 function escapeHtml(value) {
   return String(value).replace(/[&<>"']/g, char => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[char]));
+}
+
+const FOCUSABLE_SELECTOR = 'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
+const dialogReturnFocus = new WeakMap();
+let drawerReturnFocus = null;
+
+function visibleFocusables(container) {
+  if (!container) return [];
+  return Array.from(container.querySelectorAll(FOCUSABLE_SELECTOR)).filter(element => {
+    if (element.closest('[hidden]') || element.getAttribute('aria-hidden') === 'true') return false;
+    const style = getComputedStyle(element);
+    if (style.display === 'none' || style.visibility === 'hidden') return false;
+    return element.getClientRects().length > 0;
+  });
+}
+
+function focusFirst(container) {
+  const items = visibleFocusables(container);
+  if (items.length) items[0].focus();
+}
+
+function trapFocus(event, container) {
+  const items = visibleFocusables(container);
+  if (!items.length) {
+    event.preventDefault();
+    return;
+  }
+  const first = items[0];
+  const last = items[items.length - 1];
+  const active = document.activeElement;
+  if (event.shiftKey && (active === first || !container.contains(active))) {
+    event.preventDefault();
+    last.focus();
+  } else if (!event.shiftKey && (active === last || !container.contains(active))) {
+    event.preventDefault();
+    first.focus();
+  }
+}
+
+function showDialog(dialog, modal = true) {
+  if (!dialogReturnFocus.has(dialog)) dialogReturnFocus.set(dialog, document.activeElement);
+  if (modal && typeof dialog.showModal === 'function') dialog.showModal();
+  else if (!modal && typeof dialog.show === 'function') dialog.show();
+  else dialog.setAttribute('open', '');
+  focusFirst(dialog);
+}
+
+function closeDialog(dialog) {
+  if (typeof dialog.close === 'function') dialog.close();
+  else {
+    dialog.removeAttribute('open');
+    restoreDialogFocus(dialog);
+  }
+}
+
+function restoreDialogFocus(dialog) {
+  const target = dialogReturnFocus.get(dialog);
+  dialogReturnFocus.delete(dialog);
+  if (target && document.contains(target) && typeof target.focus === 'function') target.focus();
 }

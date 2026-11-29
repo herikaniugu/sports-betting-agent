@@ -63,15 +63,6 @@ function oddsOf(market, test) {
   return Number.isFinite(value) ? value : 0;
 }
 
-function oddsByDesc(market) {
-  const result = {};
-  for (const outcome of (market && market.outcomes) || []) {
-    const value = Number(outcome.odds);
-    if (outcome.desc && Number.isFinite(value) && value > 0) result[outcome.desc] = Number(value.toFixed(2));
-  }
-  return result;
-}
-
 function totalOf(specifier) {
   const match = String(specifier || '').match(/total=([\d.]+)/);
   return match ? Number(match[1]) : null;
@@ -92,12 +83,10 @@ function primaryMarket(event) {
 function eventOdds(event) {
   const markets = event.markets || [];
   const main = primaryMarket(event);
-  const doubleChance = markets.find(market => market.name === 'Double Chance' || market.id === '10');
   const home = oddsOf(main, outcome => /^Home\b/i.test(outcome.desc || ''));
   const draw = oddsOf(main, outcome => /^Draw\b/i.test(outcome.desc || ''));
   const away = oddsOf(main, outcome => /^Away\b/i.test(outcome.desc || ''));
   const odds = draw > 0 ? [home, draw, away] : [home, away];
-  const dc = oddsByDesc(doubleChance);
   const ouMarkets = markets
     .filter(market => market.name === 'Over/Under' || market.id === '18')
     .map(market => ({ market, total: totalOf(market.specifier) }))
@@ -106,7 +95,6 @@ function eventOdds(event) {
   const ouItem = ouMarkets[0];
   return {
     odds,
-    dc,
     ou: ouItem ? ouItem.total : 0,
     over: ouItem ? oddsOf(ouItem.market, outcome => /^Over\b/i.test(outcome.desc)) : 0,
     under: ouItem ? oddsOf(ouItem.market, outcome => /^Under\b/i.test(outcome.desc)) : 0
@@ -131,7 +119,6 @@ function mapEvent(event, league, phase, sport) {
     sport,
     phase
   };
-  if (Object.keys(data.dc).length) match.dc = data.dc;
   if (!data.over || !data.under) {
     match.noOu = true;
     delete match.ou;
@@ -212,4 +199,4 @@ async function collectSnapshot(existing) {
   };
 }
 
-module.exports = { collectSnapshot, sportSources, fetchJson, mapEvent, scrapeSport, uniqueMatches };
+module.exports = { collectSnapshot };

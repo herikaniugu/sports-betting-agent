@@ -6,11 +6,12 @@ description: Use when maintaining the Sports Betting - AI Agent demo under C:\Ag
 # Sports Betting - AI Agent
 
 ## Purpose
-Maintain a compact demo-only dashboard for public SportyBet multi-sport odds. The app separates today and live events, derives model probabilities, highlights picks, and shows a local betslip. The page title is `Sports Betting - AI Agent`; the brand mark is text-only `SPORTS BETTING` with no logo.
+Maintain a compact demo-only dashboard for public SportyBet multi-sport odds. The app separates today and live events, derives model probabilities, highlights picks, and shows a local betslip. The page title is `Sports Betting Agent - Free Parlay Builder`; the splash and small-screen sidebar keep the text-only `SPORTS BETTING AGENT` mark while the topbar uses a small inline SVG `brand-logo` plus that text mark above `640px`.
 
 ## Boundaries
 - Demo only. Never place wagers or automate betting.
-- The only external action is the `Bet on site` link in the betslip, which redirects to `https://sportybet.com`.
+- The app itself never places wagers; in-app external links are `Bet on site` and WhatsApp, both hardcoded HTTPS with `rel="noopener noreferrer"`.
+- `Copy betslip data` appears only when the slip is not empty. It exports slip data with an external Playwright MCP hint that requires explicit confirmation before any submission; pasted JSON objects are treated as separate betslips.
 - No balances, promotions, authentication, payments, private data scraping, runtime framework, or database.
 - Local minification is only for generating deploy assets; Vercel performs no build.
 - Bet Advisor speaks as a market analyst, avoids demo disclaimers in visible copy, and gives FAQ-style answers, betslip summaries, and plans from the current snapshot; it places no wagers.
@@ -31,13 +32,13 @@ Maintain a compact demo-only dashboard for public SportyBet multi-sport odds. Th
 - `LICENSE`: proprietary ownership and no-copy terms.
 - `data.js`: intentionally empty placeholder; it is not loaded by the page and not used for data.
 - `index.html`: app shell, toolbar, sidebar, matches, insights, betslip, stats and donate dialogs.
-- `favicon.svg`: minimal flat black circle with a white `S`.
+- `favicon.svg`: minimal flat black circle with a white italic `S`.
 - `styles.css`: design tokens, sticky document-scroller layout, responsive drawers, advisor modal/chat-panel modes.
 - `src/core.js`: state, element refs, empty `MATCHES` initializer, formatting, HTML escaping.
-- `src/model.js`: odds conversion, Poisson model, groups, filters, parlay combinations.
-- `src/render.js`: matches, picks, parlays, betslip, stats, and shared render helpers.
-- `src/events.js`: filter, tab, match, betslip, and drawer listeners.
-- `src/snapshot.js`: API-only bootstrap, status label, 15-second auto refresh.
+- `src/model.js`: odds conversion, Poisson model, groups, filters, parlay and split combinations.
+- `src/render.js`: matches, picks, parlays, splits, betslip, stats, clipboard JSON export, and shared render helpers.
+- `src/events.js`: filter, tab, match, betslip, clipboard, and drawer listeners.
+- `src/snapshot.js`: API-only bootstrap, snapshot validation, status label, 15-second auto refresh.
 - `src/advisor.js`: Bet Advisor answers, thread, dialog modes, listeners.
 - `src/donate.js`: Donate dialog, presets, custom amount, copy actions.
 - `src/main.js`: initial render, sticky-height sync, bootstrap call.
@@ -131,7 +132,7 @@ No other data endpoints exist. There is no bootstrap endpoint, status endpoint, 
 - Time: `estimateStartTime` shifted by UTC+3 and formatted `HH:MM`.
 - Teams: `homeTeamName` and `awayTeamName`.
 - Primary odds prefer Winner incl. overtime (`id === '219'`), then Winner (`id === '186'`), then 1X2 (`id === '1'`). Keep `Draw` only when that market has it; otherwise store two-way `Home`/`Away` odds.
-- Double chance: market `id === '10'` or `name === 'Double Chance'`; store scraped odds by outcome desc as `dc` for `Home or Draw`, `Draw or Away`, and `Home or Away`.
+- Double chance market `id === '10'` is not stored; the client uses only primary 1X2 or two-way odds.
 - Over/Under: market `id === '18'` or `name === 'Over/Under'`, line closest to `2.5`.
 - Missing Over/Under odds set `noOu: true` and omit `ou`, `over`, and `under`.
 - Live rows add `live: true`, `minute` from `playedSeconds`, `status` from `matchStatus`, and `score` from `setScore` or the last `gameScore`.
@@ -145,16 +146,19 @@ No other data endpoints exist. There is no bootstrap endpoint, status endpoint, 
 - `sport: 'Football'`
 - `phase: 'today'`
 - `market: '3way'`
-- `betMode: 'single'`
+- `betMode: 'multiple'`
 - `maxFolds: 12`
 - `insightTab: 'picks'`
 - `parlayLegs: 3`
+- `splitSize: 3`
 
 The Over / Under tab hides matches without O/U lines. In the 3 Way / 2 Way tab, two-way sports rows add an empty draw cell so Home and Away align under the 1 and 2 columns.
 
-The insights column switches between `High Probability Picks` and `Betslip Generator` tabs. Picks and folds require both `odds >= minOdds` and `prob * 100 >= minProb`. The High Probability Picks tab has a `Max folds` number input, default `12`, range `1-100`; it caps displayed picks, fold odds, and `Add folds`. Its Betslip Generator has a `Legs` number input defaulting to `3` (range `2-10`), builds combinations from up to 12 qualifying picks, ranks them by combined model edge, shows the top 5 with an `X% hit probability` label from normalized market probabilities, and loads a chosen combination into the multiple betslip. Each pick has an `Add` button after `Stats`; it hides once that line is in the betslip and reappears when the line is removed there.
+The insights column switches between `Picks`, `Split Bets`, and `Generate` tabs. Picks and folds require both `odds >= minOdds` and `prob * 100 >= minProb`. The Picks tab has a `Max folds` number input, default `12`, range `1-100`; it caps displayed picks, fold odds, and `Add folds`. The Generate tab's `Betslip Generator` panel has a `Max folds` number input defaulting to `3` with no upper limit, builds combinations from up to 12 qualifying picks, ranks them by combined model edge, shows the top 5 with an `X% hit probability` label from normalized market probabilities, and loads a chosen combination into the multiple betslip. Each pick has an `Add` button after `Stats`; it hides once that line is in the betslip and reappears when the line is removed there.
 
-A betslip entry is unique by match ID, market, and selection. Clicking the same line again refreshes its odds/probability instead of adding a duplicate; `Add folds` also skips repeated keys. Betslip totals start with a `Hit Probability` label from stored market probabilities: average in Single mode, all-leg product in Multiple mode, and at-least-all-but-one probability in System mode.
+The Split Bets tab has a `Max folds` number input defaulting to `3` (range `2-6`) that sets picks per split. The top qualifying picks are grouped in order, so `3` produces `a+b+c` and `d+e+f`, while `2` produces `a+b`, `c+d`, and `e+f`. Each row shows total odds as the product of its leg odds (with the multiplication in a tooltip), a hit probability matching the betslip's Multiple-mode product, and loads that split into the multiple-mode betslip using the shared stake.
+
+A betslip entry is unique by match ID, market, and selection. Clicking the same line again refreshes its odds/probability instead of adding a duplicate; `Add folds` also skips repeated keys. The betslip opens in Multiple mode. Totals start with a `Hit Probability` label from stored market probabilities: average in Single mode, all-leg product in Multiple mode, and at-least-all-but-one probability in System mode.
 
 ## Workflow
 1. Read existing files before editing and preserve the vanilla stack.
@@ -164,7 +168,7 @@ A betslip entry is unique by match ID, market, and selection. Clicking the same 
 5. Restart the local server after server-side edits.
 6. Verify `GET /api/data` returns `ok: true`.
 7. Reload the browser with a fresh query string.
-8. Verify filters, odds selection, betslip, stats dialog, Bet Advisor summaries and plans, auto update, and mobile drawers.
+8. Verify filters, odds selection, betslip, split bets, stats dialog, Bet Advisor summaries and plans, auto update, and mobile drawers.
 9. Run syntax and ID checks.
 
 ## Verification
@@ -182,16 +186,18 @@ A betslip entry is unique by match ID, market, and selection. Clicking the same 
 - Confirm no secret-like strings exist in source files and no `.playwright-mcp` artifacts remain.
 - Donate dialog must open, show four amount presets, show all three payment IDs, and copy each value.
 - Bet Advisor must open, answer quick questions, scroll new answers into view, recalculate after bets change, and show today's stake/return summary. At `<=1000px` it must be a full-screen modal dialog; above `1000px` it must be a non-modal left-side chat panel beside the filters.
-- Check no horizontal overflow at `390`, `900`, `1024`, `1280`, and `1440` widths.
+- Keyboard checks: `Escape` closes the active drawer or dialog; drawers trap `Tab` and restore focus to the trigger; insight and market tabs support `Left`, `Right`, `Home`, and `End`; focus rings stay visible.
+- Check no horizontal overflow at `320`, `390`, `641`, `700`, `900`, `1024`, `1280`, and `1440` widths.
 
 ## Visual conventions
-Use the existing document-scroller/sticky layout and design tokens in `styles.css`; see `DESIGN.md` for structure. Keep the text-only `SPORTS BETTING` mark, no logo, no emojis, and no betting UI beyond `Bet on site`. Sticky offsets come from `syncStickyHeights()`; drawers appear at `<=1000px`.
+Use the existing document-scroller/sticky layout and design tokens in `styles.css`; see `DESIGN.md` for structure. Keep the text-only `SPORTS BETTING AGENT` splash mark, the small-screen sidebar mark, and the topbar text mark above `640px` beside a small inline SVG `brand-logo`; use no emojis and no betting UI beyond the local betslip, `Copy betslip data`, `Bet on site`, and WhatsApp link. Sticky offsets come from `syncStickyHeights()`; drawers appear at `<=1000px`.
 
 ## Security
 - The local server binds to `127.0.0.1` only and allowlists `index.html`, `favicon.svg`, `robots.txt`, and the two minified deploy assets.
 - Hidden files, docs, scraper/server source, `data.js`, and unknown paths return `404`; unsupported methods return `405`.
-- Local server and Vercel set `nosniff`, `no-referrer`, `DENY` framing, and a strict same-origin CSP.
-- Scraped fields are HTML-escaped before `innerHTML`; no `eval` or `new Function` is used.
+- Local server and Vercel set `nosniff`, `no-referrer`, `DENY` framing, `Permissions-Policy`, and a strict same-origin CSP with `upgrade-insecure-requests`.
+- Scraped fields are HTML-escaped before `innerHTML`; malformed match rows are dropped before render; no `eval` or `new Function` is used.
+- API failures return a generic error message to clients while details are logged server-side.
 - No secrets are stored in the project, and no scheduled workflow exists.
 
 ## Caveats

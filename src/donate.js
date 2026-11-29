@@ -18,7 +18,6 @@ function addCustomDonateAmount() {
     button.className = 'donate-amount';
     button.dataset.amount = value;
     button.dataset.guide = donateGuideForAmount(value);
-    button.dataset.custom = 'true';
     button.textContent = value;
     els.donateDialog.querySelector('.donate-amounts').appendChild(button);
   }
@@ -31,16 +30,11 @@ function openDonateDialog() {
   els.donateCustomInput.value = '';
   els.donateDialog.querySelectorAll('[data-amount]').forEach(button => button.classList.remove('active'));
   els.donateToggle.setAttribute('aria-expanded', 'true');
-  if (typeof els.donateDialog.showModal === 'function') els.donateDialog.showModal();
-  else els.donateDialog.setAttribute('open', '');
+  showDialog(els.donateDialog, true);
 }
 
 function closeDonateDialog() {
-  if (typeof els.donateDialog.close === 'function') els.donateDialog.close();
-  else {
-    els.donateDialog.removeAttribute('open');
-    els.donateToggle.setAttribute('aria-expanded', 'false');
-  }
+  closeDialog(els.donateDialog);
 }
 
 els.donateToggle.addEventListener('click', openDonateDialog);

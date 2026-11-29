@@ -4,40 +4,45 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="robots" content="noindex,nofollow,noarchive" />
-  <title>Sports Betting - AI Agent</title>
+  <title>Sports Betting Agent - Free Parlay Builder</title>
   <link rel="icon" href="favicon.svg" type="image/svg+xml" />
   <link rel="stylesheet" href="assets/styles.min.css" />
 </head>
 <body>
   <div id="splash" class="splash" role="status" aria-live="polite">
     <div class="splash-card">
-      <div class="splash-mark">SPORTS BETTING</div>
+      <div class="splash-mark">SPORTS BETTING AGENT</div>
       <div class="splash-bar"><i></i></div>
       <p id="splashText">Loading latest odds…</p>
     </div>
   </div>
 
   <header class="topbar">
-    <button id="menuToggle" class="icon-btn mobile-only" aria-label="Open menu">&#9776;</button>
+    <button id="menuToggle" class="icon-btn mobile-only" aria-label="Open menu" aria-controls="sidebar" aria-expanded="false">&#9776;</button>
     <div class="brand">
-      <span class="brand-mark">SPORTS BETTING</span>
-      <span class="demo-pill">SPORTYBET API</span>
+      <svg class="brand-logo" viewBox="0 0 64 64" role="img" aria-label="Sports Betting Agent">
+        <circle cx="32" cy="32" r="30" fill="#000" />
+        <text x="32" y="45" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="44" font-style="italic" font-weight="700" fill="#fff">S</text>
+      </svg>
+      <span class="brand-mark">SPORTS BETTING AGENT</span>
+      <span class="api-pill">SPORTYBET API</span>
     </div>
     <div class="account">
       <div id="dataStatus" class="data-status" aria-live="polite" title="Odds update automatically every 15 seconds"><i></i><span id="dataStatusText">Auto · updating…</span></div>
       <button id="donateToggle" class="donate-toggle" aria-haspopup="dialog" aria-expanded="false" title="Support this project">Donate</button>
       <button id="advisorToggle" class="advisor-toggle" aria-haspopup="dialog" aria-expanded="false" title="Open Bet Advisor for today's odds and bets">Bet Advisor</button>
-      <button id="betslipToggle" class="betslip-toggle mobile-only">Betslip (<span data-mobile-bet-count>0</span>)</button>
+      <button id="betslipToggle" class="betslip-toggle mobile-only" aria-controls="betslip" aria-expanded="false">Betslip (<span data-mobile-bet-count>0</span>)</button>
     </div>
   </header>
 
-  <div id="drawerOverlay" class="drawer-overlay"></div>
-  <button id="betslipFab" class="betslip-fab mobile-only" aria-label="Slide open betslip">Betslip (<span data-mobile-bet-count>0</span>)</button>
+  <div id="drawerOverlay" class="drawer-overlay" aria-hidden="true"></div>
+  <button id="betslipFab" class="betslip-fab mobile-only" aria-label="Slide open betslip" aria-controls="betslip" aria-expanded="false">Betslip (<span data-mobile-bet-count>0</span>)</button>
 
   <div class="layout">
-    <aside id="sidebar" class="sidebar">
+    <aside id="sidebar" class="sidebar" aria-label="Menu">
       <div class="sidebar-brand">
-        <span class="demo-pill">SPORTYBET API</span>
+        <span class="brand-mark">SPORTS BETTING AGENT</span>
+        <span class="api-pill">SPORTYBET API</span>
       </div>
       <div class="side-label">Schedule</div>
       <div class="side-group">
@@ -62,9 +67,9 @@
     <main class="content">
       <section id="sportsView">
         <div class="toolbar">
-          <div class="tabs">
-            <button class="tab active" data-market="3way">3 Way / 2 Way</button>
-            <button class="tab" data-market="ou">Over / Under</button>
+          <div class="tabs" role="tablist" aria-label="Markets">
+            <button class="tab active" data-market="3way" role="tab" aria-selected="true">3 Way / 2 Way</button>
+            <button class="tab" data-market="ou" role="tab" aria-selected="false">Over / Under</button>
           </div>
           <div class="filters">
             <label class="filter-label">Min odds
@@ -92,10 +97,11 @@
 
           <aside class="insights-panel">
             <div class="insight-tabs" role="tablist" aria-label="Insights views">
-              <button class="insight-tab active" data-insight-tab="picks" role="tab" aria-selected="true">High Probability Picks</button>
-              <button class="insight-tab" data-insight-tab="parlay" role="tab" aria-selected="false">Betslip Generator</button>
+              <button id="tab-picks" class="insight-tab active" data-insight-tab="picks" role="tab" aria-selected="true" aria-controls="picksPanel">Picks</button>
+              <button id="tab-split" class="insight-tab" data-insight-tab="split" role="tab" aria-selected="false" aria-controls="splitPanel">Split Bets</button>
+              <button id="tab-parlay" class="insight-tab" data-insight-tab="parlay" role="tab" aria-selected="false" aria-controls="parlayPanel">Generate</button>
             </div>
-            <section id="picksPanel" class="insight-panel" role="tabpanel">
+            <section id="picksPanel" class="insight-panel" role="tabpanel" aria-labelledby="tab-picks">
               <div class="panel-heading">
                 <div class="panel-title-row">
                   <h2>High Probability Picks</h2>
@@ -109,24 +115,36 @@
               </div>
               <div id="picks" class="picks"></div>
             </section>
-            <section id="parlayPanel" class="insight-panel parlay-section" role="tabpanel" hidden>
+            <section id="parlayPanel" class="insight-panel parlay-section" role="tabpanel" aria-labelledby="tab-parlay" hidden>
               <div class="panel-heading">
                 <div class="panel-title-row">
                   <h2>Betslip Generator</h2>
-                  <label class="fold-limit">Legs
-                    <input id="parlayLegs" type="number" min="2" max="10" step="1" value="3" />
+                  <label class="fold-limit">Max folds
+                    <input id="parlayLegs" type="number" min="2" step="1" value="3" />
                   </label>
                 </div>
                 <p id="parlaySummary">Building...</p>
               </div>
               <div id="parlays" class="parlay-list"></div>
             </section>
+            <section id="splitPanel" class="insight-panel split-section" role="tabpanel" aria-labelledby="tab-split" hidden>
+              <div class="panel-heading">
+                <div class="panel-title-row">
+                  <h2>Split Bets</h2>
+                  <label class="fold-limit">Max folds
+                    <input id="splitSize" type="number" min="2" max="6" step="1" value="3" title="Max picks per split" />
+                  </label>
+                </div>
+                <p id="splitSummary">Building...</p>
+              </div>
+              <div id="splits" class="split-list"></div>
+            </section>
           </aside>
         </section>
       </section>
     </main>
 
-    <aside id="betslip" class="betslip">
+    <aside id="betslip" class="betslip" aria-label="Betslip">
       <div class="betslip-head">
         <strong>Betslip</strong>
         <span id="betCount">0</span>
@@ -134,8 +152,8 @@
         <button id="betslipClose" class="icon-btn mobile-only" aria-label="Close betslip">&times;</button>
       </div>
       <div class="betslip-modes">
-        <button class="active" data-mode="single">Single</button>
-        <button data-mode="multiple">Multiple</button>
+        <button data-mode="single">Single</button>
+        <button class="active" data-mode="multiple">Multiple</button>
         <button data-mode="system">System</button>
       </div>
       <div id="betList" class="bet-list">
@@ -150,8 +168,9 @@
         <div><span id="totalOddsLabel">Total odds</span><strong id="totalOdds">0.00</strong></div>
         <div><span>Potential win</span><strong id="potentialWin">0.00</strong></div>
       </div>
-      <a class="bet-on-site" href="https://sportybet.com" target="_blank" rel="noopener noreferrer">Bet on site</a>
-      <a class="whatsapp-btn" href="https://wa.me/+255670929342" target="_blank" rel="noopener noreferrer" aria-label="Chat on WhatsApp +255670929342">
+      <button id="copyBetsJson" class="copy-json-btn" type="button">Copy betslip data</button>
+      <a class="bet-on-site" href="https://www.sportybet.com/tz/sport/football/today" target="_blank" rel="noopener noreferrer">Bet on site</a>
+      <a class="whatsapp-btn" href="https://wa.me/255670929342" target="_blank" rel="noopener noreferrer" aria-label="Chat on WhatsApp +255670929342">
         <svg class="whatsapp-icon" viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true" focusable="false"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413z"/></svg>
         <span>Text on WhatsApp</span>
       </a>

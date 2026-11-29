@@ -72,6 +72,7 @@ function renderPicks() {
   if (!shown.length) {
     els.picks.innerHTML = '<p class="empty-bet">No picks here. Lower the minimum odds or change the filters.</p>';
     renderParlays();
+    renderSplits();
     return;
   }
   const slipKeys = new Set(state.bets.map(bet => betKey(bet.match, bet.market, bet.selection)));
@@ -87,6 +88,7 @@ function renderPicks() {
     '</div>';
   }).join('');
   renderParlays();
+  renderSplits();
 }
 
 function renderParlays() {
@@ -95,11 +97,11 @@ function renderParlays() {
   const stake = Number(els.stake.value) || 0;
   const legs = parlayLegCount();
   els.parlaySummary.textContent = options.length
-    ? 'Top ' + shown.length + ' of ' + options.length + ' ' + legs + '-leg combinations'
+    ? 'Top ' + shown.length + ' of ' + options.length + ' ' + legs + '-fold combinations'
     : 'Need at least ' + legs + ' qualifying picks';
 
   if (!shown.length) {
-    els.parlays.innerHTML = '<p class="empty-bet">No parlays yet. Widen the filters or choose fewer legs.</p>';
+    els.parlays.innerHTML = '<p class="empty-bet">No parlays yet. Widen the filters or choose fewer folds.</p>';
     return;
   }
 
@@ -110,6 +112,32 @@ function renderParlays() {
       '<div class="parlay-top"><strong>' + escapeHtml(dec(option.odds)) + '</strong><span>' + escapeHtml(pct(option.prob)) + ' hit probability</span><button class="parlay-add" data-parlay-index="' + index + '">Add</button></div>' +
       '<div class="parlay-teams" title="' + escapeHtml(selections) + '">' + teams + '</div>' +
       '<div class="parlay-meta">Expected Return ' + escapeHtml(dec(stake * option.odds)) + '</div>' +
+    '</div>';
+  }).join('');
+}
+
+function renderSplits() {
+  const options = splitOptions();
+  const size = splitSize();
+  els.splitSummary.textContent = options.length
+    ? options.length + ' splits of ' + size + ' picks from the top ' + (options.length * size) + ' picks'
+    : 'Need at least ' + size + ' qualifying picks for a split';
+
+  if (!options.length) {
+    els.splits.innerHTML = '<p class="empty-bet">Not enough picks. Each split needs ' + size + ' picks.</p>';
+    return;
+  }
+
+  els.splits.innerHTML = options.map((option, index) => {
+    const legs = option.legs.map(item => '<span class="split-leg">' +
+      escapeHtml(item.match.home + ' v ' + item.match.away) +
+      ' <b>' + escapeHtml(item.line.selection + ' @ ' + dec(item.line.odds)) + '</b>' +
+    '</span>').join('');
+    const formula = option.legs.map(item => dec(item.line.odds)).join(' x ') + ' = ' + dec(option.odds);
+    return '<div class="split">' +
+      '<div class="split-top"><strong title="' + escapeHtml(formula) + '">' + escapeHtml(dec(option.odds)) + '</strong><span>' + escapeHtml(pct(option.prob)) + ' hit probability</span><button class="split-add" data-split-index="' + index + '">Add</button></div>' +
+      '<div class="split-legs">' + legs + '</div>' +
+      '<div class="split-meta">Split ' + option.number + ' &middot; Equal stake across ' + option.legs.length + ' picks</div>' +
     '</div>';
   }).join('');
 }
@@ -126,16 +154,25 @@ function currentMatch() {
   return null;
 }
 
+function statsProbabilities(match, model, lines) {
+  const tilted = lines.map(line => Math.pow(Math.max(line.prob, 0.001), 1.35));
+  const tiltedSum = tilted.reduce((sum, value) => sum + value, 0) || 1;
+  const raw = lines.map(line => Math.max(modelProb(match, model, line), 0.001));
+  const rawSum = raw.reduce((sum, value) => sum + value, 0) || 1;
+  return tilted.map((value, index) => 0.95 * (value / tiltedSum) + 0.05 * (raw[index] / rawSum));
+}
+
 function statsMarkup(match, model, pick, detailed) {
   const lines = activeGroup(match).lines;
-  const edges = lines.map(line => modelProb(match, model, line) * line.odds - 1);
+  const probs = statsProbabilities(match, model, lines);
+  const edges = lines.map((line, index) => probs[index] * line.odds - 1);
   const bestEdge = Math.max(...edges);
   const xg = model.lambda ? 'λ ' + dec(model.lambda[0]) + ' – ' + dec(model.lambda[1]) : 'Model ' + pct(model.probs[0]);
 
-  const rows = lines.map(line => {
-    const modelP = modelProb(match, model, line);
-    const ev = modelP * line.odds - 1;
-    const kelly = Math.max(0, (modelP * line.odds - 1) / (line.odds - 1));
+  const rows = lines.map((line, index) => {
+    const modelP = probs[index];
+    const ev = edges[index];
+    const kelly = Math.max(0, ev / (line.odds - 1));
     const evClass = ev >= 0 ? 'positive' : 'negative';
     return '<tr><td>' + escapeHtml(line.selection) + '</td><td>' + escapeHtml(pct(modelP)) + '</td><td>' + escapeHtml(pct(line.prob)) + '</td><td>' + escapeHtml(dec(fair(modelP))) + '</td><td>' + escapeHtml(dec(line.odds)) + '</td><td class="' + evClass + '">' + escapeHtml((ev >= 0 ? '+' : '') + pct(ev)) + '</td><td>' + escapeHtml(pct(kelly)) + '</td></tr>';
   }).join('');
@@ -171,11 +208,14 @@ function openStatsDialog(id) {
   els.statsDialogBody.querySelectorAll('input[type="range"]').forEach(syncRangeFill);
   setTimeout(() => {
     if (els.statsDialog.open) return;
-    if (typeof els.statsDialog.showModal === 'function') els.statsDialog.showModal();
-    else els.statsDialog.setAttribute('open', '');
+    showDialog(els.statsDialog, true);
     statsDialogGuard = true;
     setTimeout(() => { statsDialogGuard = false; }, 250);
   }, 0);
+}
+
+function closeStatsDialog() {
+  closeDialog(els.statsDialog);
 }
 
 function slipHitProbability(bets, mode) {
@@ -238,11 +278,58 @@ function computeBetTotals(bets, mode, sharedStake) {
   return { count, totalStake, totalOdds: total, potentialWin: win, hit: slipHitProbability(bets, mode), label };
 }
 
+function betslipJson() {
+  const totals = computeBetTotals(state.bets, state.betMode, els.stake.value);
+  const round = (value, digits) => Number((Number(value) || 0).toFixed(digits));
+  return {
+    type: 'sports-betting-agent.betslip',
+    version: 1,
+    generatedAt: new Date().toISOString(),
+    automation: {
+      tool: 'playwright-mcp',
+      action: 'prepare-bets-on-sportybet',
+      site: 'https://www.sportybet.com/tz/sport/football/today',
+      confirmationRequired: true,
+      batch: 'Each pasted JSON object is one betslip; submit only after explicit user confirmation.'
+    },
+    mode: state.betMode,
+    stakeMode: state.betMode === 'single' ? 'perBet' : 'shared',
+    stake: round(els.stake.value, 2),
+    totals: {
+      count: totals.count,
+      label: totals.label,
+      totalStake: round(totals.totalStake, 2),
+      totalOdds: round(totals.totalOdds, 2),
+      potentialWin: round(totals.potentialWin, 2),
+      hitProbability: round(totals.hit, 6)
+    },
+    bets: state.bets.map(bet => ({
+      match: {
+        id: bet.match.id,
+        home: bet.match.home,
+        away: bet.match.away,
+        time: bet.match.time,
+        league: bet.match.league,
+        sport: sportOf(bet.match),
+        phase: phaseOf(bet.match),
+        odds: bet.match.odds.slice()
+      },
+      market: bet.market,
+      selection: bet.selection,
+      odds: round(bet.odds, 2),
+      prob: round(bet.prob, 6),
+      modelP: round(bet.modelP, 6),
+      stake: round(bet.stake, 2)
+    }))
+  };
+}
+
 function renderBets() {
   const count = state.bets.length;
   els.betCount.textContent = count;
   document.querySelectorAll('[data-mobile-bet-count]').forEach(el => { el.textContent = count; });
   els.sharedStakeRow.hidden = state.betMode === 'single';
+  els.copyBetsJson.hidden = !count;
 
   if (!count) {
     els.betList.innerHTML = '<p class="empty-bet">Click a moneyline price to add it here.</p>';
@@ -301,25 +388,39 @@ function selectMatch(id) {
 
 function syncDrawerButtons() {
   const betslipOpen = els.betslip.classList.contains('open');
+  const sidebarOpen = els.sidebar.classList.contains('open');
   els.betslipFab.classList.toggle('hidden-when-open', betslipOpen);
   els.betslipFab.setAttribute('aria-expanded', String(betslipOpen));
-  document.getElementById('menuToggle').classList.toggle('hidden-when-open', els.sidebar.classList.contains('open'));
+  els.betslipToggle.setAttribute('aria-expanded', String(betslipOpen));
+  els.menuToggle.classList.toggle('hidden-when-open', sidebarOpen);
+  els.menuToggle.setAttribute('aria-expanded', String(sidebarOpen));
 }
 
-function closeDrawers() {
+function closeDrawers(restoreFocus = true) {
+  const openDrawer = els.sidebar.classList.contains('open') ? els.sidebar : els.betslip.classList.contains('open') ? els.betslip : null;
   els.sidebar.classList.remove('open');
   els.betslip.classList.remove('open');
   els.overlay.classList.remove('visible');
+  if (openDrawer) {
+    openDrawer.removeAttribute('role');
+    openDrawer.removeAttribute('aria-modal');
+  }
   syncDrawerButtons();
+  if (restoreFocus && drawerReturnFocus && document.contains(drawerReturnFocus)) drawerReturnFocus.focus();
+  drawerReturnFocus = null;
 }
 
 function toggleDrawer(element) {
   const wasOpen = element.classList.contains('open');
-  closeDrawers();
+  closeDrawers(false);
   if (!wasOpen) {
+    drawerReturnFocus = document.activeElement;
     element.classList.add('open');
+    element.setAttribute('role', 'dialog');
+    element.setAttribute('aria-modal', 'true');
     els.overlay.classList.add('visible');
     syncDrawerButtons();
+    focusFirst(element);
   }
 }
 
@@ -332,7 +433,9 @@ function setInsightTab(tab) {
   });
   els.picksPanel.hidden = tab !== 'picks';
   els.parlayPanel.hidden = tab !== 'parlay';
+  els.splitPanel.hidden = tab !== 'split';
   if (tab === 'parlay') renderParlays();
+  if (tab === 'split') renderSplits();
 }
 
 function renderAll() {

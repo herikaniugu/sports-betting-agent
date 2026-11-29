@@ -92,8 +92,7 @@ function modelFor(match) {
     ou: scored.ou,
     topScores: scored.topScores,
     lambda: [lh, la],
-    overround,
-    market
+    overround
   };
 }
 
@@ -208,4 +207,19 @@ function parlayOptions() {
 
   if (pool.length >= legs) build(0);
   return results.sort((a, b) => b.edge - a.edge || b.odds - a.odds);
+}
+
+function splitOptions() {
+  const pool = parlayPool();
+  const size = splitSize();
+  const results = [];
+
+  for (let start = 0; start + size <= pool.length; start += size) {
+    const legs = pool.slice(start, start + size);
+    const odds = legs.reduce((acc, item) => acc * item.line.odds, 1);
+    const prob = legs.reduce((acc, item) => acc * item.line.prob, 1);
+    results.push({ number: results.length + 1, legs, odds, prob });
+  }
+
+  return results;
 }
