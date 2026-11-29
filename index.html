@@ -80,8 +80,45 @@
               <input id="minProb" type="range" min="0" max="100" step="1" value="60" />
               <span id="minProbValue">60%</span>
             </label>
+            <label class="filter-label">Max folds
+              <span class="select-wrap">
+                <select id="maxFolds">
+                  <option value="2">2</option>
+                  <option value="3">3</option>
+                  <option value="4">4</option>
+                  <option value="5">5</option>
+                  <option value="6">6</option>
+                  <option value="7">7</option>
+                  <option value="8">8</option>
+                  <option value="9">9</option>
+                  <option value="10" selected>10</option>
+                  <option value="11">11</option>
+                  <option value="12">12</option>
+                  <option value="13">13</option>
+                  <option value="14">14</option>
+                  <option value="15">15</option>
+                  <option value="16">16</option>
+                  <option value="17">17</option>
+                  <option value="18">18</option>
+                  <option value="19">19</option>
+                  <option value="20">20</option>
+                  <option value="21">21</option>
+                  <option value="22">22</option>
+                  <option value="23">23</option>
+                  <option value="24">24</option>
+                  <option value="25">25</option>
+                  <option value="26">26</option>
+                  <option value="27">27</option>
+                  <option value="28">28</option>
+                  <option value="29">29</option>
+                  <option value="30">30</option>
+                </select>
+              </span>
+            </label>
             <label class="filter-label">League
-              <select id="leagueFilter"><option value="all">All leagues</option></select>
+              <span class="select-wrap">
+                <select id="leagueFilter"><option value="all">All leagues</option></select>
+              </span>
             </label>
           </div>
         </div>
@@ -105,7 +142,6 @@
               <div class="panel-heading">
                 <div class="panel-title-row">
                   <h2>High Probability Picks</h2>
-                  <label class="fold-limit">Max folds <input id="maxFolds" type="number" min="1" max="100" step="1" value="12" /></label>
                 </div>
                 <p id="pickSummary">Loading...</p>
               </div>
@@ -119,9 +155,6 @@
               <div class="panel-heading">
                 <div class="panel-title-row">
                   <h2>Betslip Generator</h2>
-                  <label class="fold-limit">Max folds
-                    <input id="parlayLegs" type="number" min="2" step="1" value="3" />
-                  </label>
                 </div>
                 <p id="parlaySummary">Building...</p>
               </div>
@@ -131,9 +164,6 @@
               <div class="panel-heading">
                 <div class="panel-title-row">
                   <h2>Split Bets</h2>
-                  <label class="fold-limit">Max folds
-                    <input id="splitSize" type="number" min="2" max="6" step="1" value="3" title="Max picks per split" />
-                  </label>
                 </div>
                 <p id="splitSummary">Building...</p>
               </div>

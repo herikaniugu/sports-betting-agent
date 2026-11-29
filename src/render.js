@@ -101,7 +101,7 @@ function renderParlays() {
     : 'Need at least ' + legs + ' qualifying picks';
 
   if (!shown.length) {
-    els.parlays.innerHTML = '<p class="empty-bet">No parlays yet. Widen the filters or choose fewer folds.</p>';
+    els.parlays.innerHTML = '<p class="empty-bet">No parlays yet. Widen the filters or lower Max folds in Picks.</p>';
     return;
   }
 
@@ -118,21 +118,21 @@ function renderParlays() {
 
 function renderSplits() {
   const options = splitOptions();
-  const size = splitSize();
+  const poolSize = options.reduce((total, option) => total + option.legs.length, 0);
   els.splitSummary.textContent = options.length
-    ? options.length + ' splits of ' + size + ' picks from the top ' + (options.length * size) + ' picks'
-    : 'Need at least ' + size + ' qualifying picks for a split';
+    ? options.length + ' splits from the top ' + poolSize + ' picks'
+    : 'Need at least ' + (SPLIT_COUNT * SPLIT_MIN_LEGS) + ' qualifying picks for ' + SPLIT_COUNT + ' splits';
 
   if (!options.length) {
-    els.splits.innerHTML = '<p class="empty-bet">Not enough picks. Each split needs ' + size + ' picks.</p>';
+    els.splits.innerHTML = '<p class="empty-bet">Not enough picks. ' + SPLIT_COUNT + ' splits need at least ' + (SPLIT_COUNT * SPLIT_MIN_LEGS) + ' qualifying picks.</p>';
     return;
   }
 
   els.splits.innerHTML = options.map((option, index) => {
     const legs = option.legs.map(item => '<span class="split-leg">' +
-      escapeHtml(item.match.home + ' v ' + item.match.away) +
-      ' <b>' + escapeHtml(item.line.selection + ' @ ' + dec(item.line.odds)) + '</b>' +
-    '</span>').join('');
+      escapeHtml(item.match.home + ' v ' + item.match.away) + '<br/><b>' +
+      escapeHtml(item.line.selection + ' @ ' + dec(item.line.odds)) + '</b>' +
+    '</span>').join('<br/>');
     const formula = option.legs.map(item => dec(item.line.odds)).join(' x ') + ' = ' + dec(option.odds);
     return '<div class="split">' +
       '<div class="split-top"><strong title="' + escapeHtml(formula) + '">' + escapeHtml(dec(option.odds)) + '</strong><span>' + escapeHtml(pct(option.prob)) + ' hit probability</span><button class="split-add" data-split-index="' + index + '">Add</button></div>' +

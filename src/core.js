@@ -7,10 +7,8 @@ const state = {
   selectedId: null,
   market: '3way',
   betMode: 'multiple',
-  maxFolds: 12,
+  maxFolds: 10,
   insightTab: 'picks',
-  parlayLegs: 3,
-  splitSize: 3,
   modelAdjust: { home: 1, away: 1 },
   bets: []
 };
@@ -18,6 +16,8 @@ const state = {
 const OUTCOMES = ['Home', 'Draw', 'Away'];
 const PARLAY_POOL_LIMIT = 12;
 const PARLAY_RESULT_LIMIT = 5;
+const SPLIT_COUNT = 2;
+const SPLIT_MIN_LEGS = 2;
 let MATCHES = [];
 const els = {
   splash: document.getElementById('splash'),
@@ -31,11 +31,9 @@ const els = {
   maxFolds: document.getElementById('maxFolds'),
   foldOdds: document.getElementById('foldOdds'),
   addFolds: document.getElementById('addFolds'),
-  parlayLegs: document.getElementById('parlayLegs'),
   parlaySummary: document.getElementById('parlaySummary'),
   parlays: document.getElementById('parlays'),
   splitPanel: document.getElementById('splitPanel'),
-  splitSize: document.getElementById('splitSize'),
   splitSummary: document.getElementById('splitSummary'),
   splits: document.getElementById('splits'),
   minOdds: document.getElementById('minOdds'),
@@ -90,18 +88,11 @@ function pct(value) { return (value * 100).toFixed(1) + '%'; }
 function dec(value) { return value.toFixed(2); }
 function foldLimit() {
   const raw = Number(state.maxFolds);
-  if (!String(state.maxFolds).trim() || !Number.isFinite(raw)) return 12;
-  return Math.min(100, Math.max(1, Math.floor(raw)));
+  if (!String(state.maxFolds).trim() || !Number.isFinite(raw)) return 10;
+  return Math.min(30, Math.max(2, Math.floor(raw)));
 }
 function parlayLegCount() {
-  const raw = Number(state.parlayLegs);
-  if (!String(state.parlayLegs).trim() || !Number.isFinite(raw)) return 3;
-  return Math.max(2, Math.floor(raw));
-}
-function splitSize() {
-  const raw = Number(state.splitSize);
-  if (!String(state.splitSize).trim() || !Number.isFinite(raw)) return 3;
-  return Math.min(6, Math.max(2, Math.floor(raw)));
+  return Math.min(foldLimit(), PARLAY_POOL_LIMIT);
 }
 function sportOf(match) { return match.sport || 'Football'; }
 function phaseOf(match) { return match.phase || 'today'; }

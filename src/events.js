@@ -18,41 +18,15 @@ els.minProb.addEventListener('input', event => {
   renderPicks();
 });
 
-els.maxFolds.addEventListener('input', () => {
-  state.maxFolds = els.maxFolds.value;
-  renderPicks();
-});
-
 els.maxFolds.addEventListener('change', () => {
+  state.maxFolds = els.maxFolds.value;
   state.maxFolds = foldLimit();
-  els.maxFolds.value = state.maxFolds;
   renderPicks();
+  renderParlays();
 });
 
 document.querySelectorAll('[data-insight-tab]').forEach(button => {
   button.addEventListener('click', () => setInsightTab(button.dataset.insightTab));
-});
-
-els.parlayLegs.addEventListener('input', event => {
-  state.parlayLegs = event.target.value;
-  renderParlays();
-});
-
-els.parlayLegs.addEventListener('change', () => {
-  state.parlayLegs = parlayLegCount();
-  els.parlayLegs.value = state.parlayLegs;
-  renderParlays();
-});
-
-els.splitSize.addEventListener('input', event => {
-  state.splitSize = event.target.value;
-  renderSplits();
-});
-
-els.splitSize.addEventListener('change', () => {
-  state.splitSize = splitSize();
-  els.splitSize.value = state.splitSize;
-  renderSplits();
 });
 
 function handleAdjustInput(event) {

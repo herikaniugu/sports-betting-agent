@@ -211,11 +211,12 @@ function parlayOptions() {
 
 function splitOptions() {
   const pool = parlayPool();
-  const size = splitSize();
+  if (pool.length < SPLIT_COUNT * SPLIT_MIN_LEGS) return [];
+  const size = Math.ceil(pool.length / SPLIT_COUNT);
   const results = [];
 
-  for (let start = 0; start + size <= pool.length; start += size) {
-    const legs = pool.slice(start, start + size);
+  for (let index = 0; index < SPLIT_COUNT; index++) {
+    const legs = pool.slice(index * size, (index + 1) * size);
     const odds = legs.reduce((acc, item) => acc * item.line.odds, 1);
     const prob = legs.reduce((acc, item) => acc * item.line.prob, 1);
     results.push({ number: results.length + 1, legs, odds, prob });

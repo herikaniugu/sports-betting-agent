@@ -149,14 +149,12 @@ No other data endpoints exist. There is no bootstrap endpoint, status endpoint, 
 - `betMode: 'multiple'`
 - `maxFolds: 12`
 - `insightTab: 'picks'`
-- `parlayLegs: 3`
-- `splitSize: 3`
 
 The Over / Under tab hides matches without O/U lines. In the 3 Way / 2 Way tab, two-way sports rows add an empty draw cell so Home and Away align under the 1 and 2 columns.
 
-The insights column switches between `Picks`, `Split Bets`, and `Generate` tabs. Picks and folds require both `odds >= minOdds` and `prob * 100 >= minProb`. The Picks tab has a `Max folds` number input, default `12`, range `1-100`; it caps displayed picks, fold odds, and `Add folds`. The Generate tab's `Betslip Generator` panel has a `Max folds` number input defaulting to `3` with no upper limit, builds combinations from up to 12 qualifying picks, ranks them by combined model edge, shows the top 5 with an `X% hit probability` label from normalized market probabilities, and loads a chosen combination into the multiple betslip. Each pick has an `Add` button after `Stats`; it hides once that line is in the betslip and reappears when the line is removed there.
+The insights column switches between `Picks`, `Split Bets`, and `Generate` tabs. Picks and folds require both `odds >= minOdds` and `prob * 100 >= minProb`. The toolbar has a `Max folds` select with options `2-30`, default `10`; it caps displayed picks, fold odds, `Add folds`, and the qualifying pool for generated bets and splits. The Generate tab's `Betslip Generator` panel has no fold input and uses the toolbar's `Max folds` value as its fold count (capped at 12). It builds combinations from up to 12 qualifying picks, ranks them by combined model edge, shows the top 5 with an `X% hit probability` label from normalized market probabilities, and loads a chosen combination into the multiple betslip. Each pick has an `Add` button after `Stats`; it hides once that line is in the betslip and reappears when the line is removed there.
 
-The Split Bets tab has a `Max folds` number input defaulting to `3` (range `2-6`) that sets picks per split. The top qualifying picks are grouped in order, so `3` produces `a+b+c` and `d+e+f`, while `2` produces `a+b`, `c+d`, and `e+f`. Each row shows total odds as the product of its leg odds (with the multiplication in a tooltip), a hit probability matching the betslip's Multiple-mode product, and loads that split into the multiple-mode betslip using the shared stake.
+The Split Bets tab always builds two splits and has no split-count input. The top qualifying picks are split in order into two even groups, so 12 picks produce `a+b+c+d+e+f` and `g+h+i+j+k+l`; two splits need at least four qualifying picks. Each row shows total odds as the product of its leg odds (with the multiplication in a tooltip), a hit probability matching the betslip's Multiple-mode product, and loads that split into the multiple-mode betslip using the shared stake.
 
 A betslip entry is unique by match ID, market, and selection. Clicking the same line again refreshes its odds/probability instead of adding a duplicate; `Add folds` also skips repeated keys. The betslip opens in Multiple mode. Totals start with a `Hit Probability` label from stored market probabilities: average in Single mode, all-leg product in Multiple mode, and at-least-all-but-one probability in System mode.
 
