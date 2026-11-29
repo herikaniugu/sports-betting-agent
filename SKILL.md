@@ -9,9 +9,9 @@ description: Use when maintaining the Sports Betting - AI Agent demo under C:\Ag
 Maintain a compact demo-only dashboard for public SportyBet multi-sport odds. The app separates today and live events, derives model probabilities, highlights picks, and shows a local betslip. The page title is `Sports Betting Agent - Free Parlay Builder`; the splash and small-screen sidebar keep the text-only `SPORTS BETTING AGENT` mark while the topbar uses a small inline SVG `brand-logo` plus that text mark above `640px`.
 
 ## Boundaries
-- Demo only. Never place wagers or automate betting.
+- Demo only. The app itself never places wagers; external Playwright MCP placement is described only in exported slip data and requires explicit user confirmation.
 - The app itself never places wagers; in-app external links are `Bet on site` and WhatsApp, both hardcoded HTTPS with `rel="noopener noreferrer"`.
-- `Copy betslip data` appears only when the slip is not empty. It exports slip data with an external Playwright MCP hint that requires explicit confirmation before any submission; pasted JSON objects are treated as separate betslips.
+- `Copy betslip data` appears only when the slip is not empty. It exports slip data with an external Playwright MCP hint that prepares the slip, requires explicit confirmation, clicks `Place Bet` and `Confirm`, records the booking code, then continues to the next betslip; pasted JSON objects are treated as separate betslips.
 - No balances, promotions, authentication, payments, private data scraping, runtime framework, or database.
 - Local minification is only for generating deploy assets; Vercel performs no build.
 - Bet Advisor speaks as a market analyst, avoids demo disclaimers in visible copy, and gives FAQ-style answers, betslip summaries, and plans from the current snapshot; it places no wagers.
@@ -147,12 +147,13 @@ No other data endpoints exist. There is no bootstrap endpoint, status endpoint, 
 - `phase: 'today'`
 - `market: '3way'`
 - `betMode: 'multiple'`
-- `maxFolds: 12`
+- `maxFolds: 10`
+- `maxShuffles: 5`
 - `insightTab: 'picks'`
 
 The Over / Under tab hides matches without O/U lines. In the 3 Way / 2 Way tab, two-way sports rows add an empty draw cell so Home and Away align under the 1 and 2 columns.
 
-The insights column switches between `Picks`, `Split Bets`, and `Generate` tabs. Picks and folds require both `odds >= minOdds` and `prob * 100 >= minProb`. The toolbar has a `Max folds` select with options `2-30`, default `10`; it caps displayed picks, fold odds, `Add folds`, and the qualifying pool for generated bets and splits. The Generate tab's `Betslip Generator` panel has no fold input and uses the toolbar's `Max folds` value as its fold count (capped at 12). It builds combinations from up to 12 qualifying picks, ranks them by combined model edge, shows the top 5 with an `X% hit probability` label from normalized market probabilities, and loads a chosen combination into the multiple betslip. Each pick has an `Add` button after `Stats`; it hides once that line is in the betslip and reappears when the line is removed there.
+The insights column switches between `Picks`, `Split Bets`, and `Generate` tabs. Picks and folds require both `odds >= minOdds` and `prob * 100 >= minProb`. The toolbar has a `Max folds` select with options `2-30`, default `10`; it caps displayed picks, fold odds, `Add folds`, the Split Bets tab's qualifying pool, and the leg count of generated betslips. The Generate tab's `Betslip Generator` panel has a `Max shuffles` select with options `2-5`, default `5`, which caps how many shuffled betslips are shown. It shuffles all qualifying bets (every market line meeting the odds/probability filters, one leg per match) into that many distinct betslips with Max folds legs each, shows an `X% hit probability` label from normalized market probabilities, and loads a chosen betslip into the multiple betslip. Generated slips stay stable until the qualifying pool, Max folds, or Max shuffles changes, and `Add` loads the displayed slip. Each pick has an `Add` button after `Stats`; it hides once that line is in the betslip and reappears when the line is removed there.
 
 The Split Bets tab always builds two splits and has no split-count input. The top qualifying picks are split in order into two even groups, so 12 picks produce `a+b+c+d+e+f` and `g+h+i+j+k+l`; two splits need at least four qualifying picks. Each row shows total odds as the product of its leg odds (with the multiplication in a tooltip), a hit probability matching the betslip's Multiple-mode product, and loads that split into the multiple-mode betslip using the shared stake.
 

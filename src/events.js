@@ -25,6 +25,13 @@ els.maxFolds.addEventListener('change', () => {
   renderParlays();
 });
 
+els.maxShuffles.addEventListener('change', () => {
+  state.maxShuffles = Number(els.maxShuffles.value);
+  state.maxShuffles = maxShuffleCount();
+  els.maxShuffles.value = state.maxShuffles;
+  renderParlays();
+});
+
 document.querySelectorAll('[data-insight-tab]').forEach(button => {
   button.addEventListener('click', () => setInsightTab(button.dataset.insightTab));
 });
@@ -154,7 +161,7 @@ els.picks.addEventListener('keydown', event => {
 els.parlays.addEventListener('click', event => {
   const button = event.target.closest('[data-parlay-index]');
   if (!button) return;
-  const option = parlayOptions().slice(0, PARLAY_RESULT_LIMIT)[Number(button.dataset.parlayIndex)];
+  const option = state.generatedBetslips[Number(button.dataset.parlayIndex)];
   if (!option) return;
   loadMultiple(option.legs);
   if (window.innerWidth <= 1000 && !els.betslip.classList.contains('open')) toggleDrawer(els.betslip);

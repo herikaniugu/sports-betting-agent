@@ -177,36 +177,69 @@ function highProbabilityMatches() {
     .sort((a, b) => b.line.prob - a.line.prob);
 }
 
+function qualifyingBets() {
+  return visibleMatches().flatMap(match => {
+    const lines = activeGroup(match).lines.filter(line => line.odds >= state.minOdds && line.prob * 100 >= state.minProb);
+    if (!lines.length) return [];
+    const model = modelFor(match);
+    return lines.map(line => {
+      const modelProbValue = model ? modelProb(match, model, line) : line.prob;
+      return { match, line, modelP: modelProbValue, edge: modelProbValue * line.odds - 1 };
+    });
+  }).sort((a, b) => b.line.prob - a.line.prob);
+}
+
 function parlayPool() {
   return highProbabilityMatches().slice(0, Math.min(foldLimit(), PARLAY_POOL_LIMIT)).map(item => {
-    const modelProbValue = modelProb(item.match, modelFor(item.match), item.line);
+    const model = modelFor(item.match);
+    const modelProbValue = model ? modelProb(item.match, model, item.line) : item.line.prob;
     return { ...item, modelP: modelProbValue, edge: modelProbValue * item.line.odds - 1 };
   });
 }
 
-function parlayOptions() {
-  const pool = parlayPool();
-  const legs = parlayLegCount();
-  const results = [];
-  const selected = [];
+function shuffleBets(items) {
+  const shuffled = items.slice();
+  for (let index = shuffled.length - 1; index > 0; index--) {
+    const swap = Math.floor(Math.random() * (index + 1));
+    const temporary = shuffled[index];
+    shuffled[index] = shuffled[swap];
+    shuffled[swap] = temporary;
+  }
+  return shuffled;
+}
 
-  function build(start) {
-    if (selected.length === legs) {
-      const odds = selected.reduce((acc, item) => acc * item.line.odds, 1);
-      const prob = selected.reduce((acc, item) => acc * item.line.prob, 1);
-      const modelProbValue = selected.reduce((acc, item) => acc * item.modelP, 1);
-      results.push({ legs: selected.slice(), odds, prob, edge: modelProbValue * odds - 1 });
-      return;
+function syncBetslips() {
+  const pool = qualifyingBets();
+  const legs = foldLimit();
+  const count = maxShuffleCount();
+  const signature = count + ':' + legs + ':' + pool.map(item => item.match.id + '/' + item.line.market + '/' + item.line.selection + '@' + item.line.odds).join('|');
+  if (state.generatedSignature === signature) return state.generatedBetslips;
+
+  const results = [];
+  const seen = new Set();
+  for (let attempt = 0; attempt < count * 10 && results.length < count; attempt++) {
+    const selected = [];
+    const used = new Set();
+    for (const item of shuffleBets(pool)) {
+      if (used.has(item.match.id)) continue;
+      used.add(item.match.id);
+      selected.push(item);
+      if (selected.length === legs) break;
     }
-    for (let i = start; i <= pool.length - (legs - selected.length); i++) {
-      selected.push(pool[i]);
-      build(i + 1);
-      selected.pop();
-    }
+    if (selected.length < legs) break;
+    const key = selected.map(item => item.match.id).sort().join('|');
+    if (seen.has(key)) continue;
+    seen.add(key);
+    const odds = selected.reduce((acc, item) => acc * item.line.odds, 1);
+    const prob = selected.reduce((acc, item) => acc * item.line.prob, 1);
+    const modelProbValue = selected.reduce((acc, item) => acc * item.modelP, 1);
+    results.push({ legs: selected, odds, prob, edge: modelProbValue * odds - 1 });
   }
 
-  if (pool.length >= legs) build(0);
-  return results.sort((a, b) => b.edge - a.edge || b.odds - a.odds);
+  state.generatedSignature = signature;
+  state.generatedPoolSize = pool.length;
+  state.generatedBetslips = results;
+  return results;
 }
 
 function splitOptions() {

@@ -92,16 +92,16 @@ function renderPicks() {
 }
 
 function renderParlays() {
-  const options = parlayOptions();
+  const options = syncBetslips();
   const shown = options.slice(0, PARLAY_RESULT_LIMIT);
   const stake = Number(els.stake.value) || 0;
-  const legs = parlayLegCount();
+  const legs = foldLimit();
   els.parlaySummary.textContent = options.length
-    ? 'Top ' + shown.length + ' of ' + options.length + ' ' + legs + '-fold combinations'
-    : 'Need at least ' + legs + ' qualifying picks';
+    ? options.length + ' shuffled ' + legs + '-fold betslips from ' + state.generatedPoolSize + ' qualifying bets'
+    : 'Need at least ' + legs + ' qualifying bets for a betslip';
 
   if (!shown.length) {
-    els.parlays.innerHTML = '<p class="empty-bet">No parlays yet. Widen the filters or lower Max folds in Picks.</p>';
+    els.parlays.innerHTML = '<p class="empty-bet">No betslips yet. Widen the filters or lower Max folds in Picks.</p>';
     return;
   }
 
@@ -287,10 +287,19 @@ function betslipJson() {
     generatedAt: new Date().toISOString(),
     automation: {
       tool: 'playwright-mcp',
-      action: 'prepare-bets-on-sportybet',
+      action: 'prepare-and-place-bets-on-sportybet',
       site: 'https://www.sportybet.com/tz/sport/football/today',
       confirmationRequired: true,
-      batch: 'Each pasted JSON object is one betslip; submit only after explicit user confirmation.'
+      steps: [
+        'prepare-betslip',
+        'request-explicit-user-confirmation',
+        'click-place-bet',
+        'click-confirm',
+        'record-booking-code',
+        'continue-to-next-betslip'
+      ],
+      onSuccess: 'continue-to-next-betslip',
+      batch: 'Each pasted JSON object is one betslip. Prepare it, request explicit user confirmation, click Place Bet, then Confirm; after success record the booking code and move to the next betslip.'
     },
     mode: state.betMode,
     stakeMode: state.betMode === 'single' ? 'perBet' : 'shared',

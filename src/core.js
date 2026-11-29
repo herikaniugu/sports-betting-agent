@@ -8,9 +8,13 @@ const state = {
   market: '3way',
   betMode: 'multiple',
   maxFolds: 10,
+  maxShuffles: 5,
   insightTab: 'picks',
   modelAdjust: { home: 1, away: 1 },
-  bets: []
+  bets: [],
+  generatedBetslips: [],
+  generatedSignature: '',
+  generatedPoolSize: 0
 };
 
 const OUTCOMES = ['Home', 'Draw', 'Away'];
@@ -29,6 +33,7 @@ const els = {
   pickSummary: document.getElementById('pickSummary'),
   foldCount: document.getElementById('foldCount'),
   maxFolds: document.getElementById('maxFolds'),
+  maxShuffles: document.getElementById('maxShuffles'),
   foldOdds: document.getElementById('foldOdds'),
   addFolds: document.getElementById('addFolds'),
   parlaySummary: document.getElementById('parlaySummary'),
@@ -91,8 +96,10 @@ function foldLimit() {
   if (!String(state.maxFolds).trim() || !Number.isFinite(raw)) return 10;
   return Math.min(30, Math.max(2, Math.floor(raw)));
 }
-function parlayLegCount() {
-  return Math.min(foldLimit(), PARLAY_POOL_LIMIT);
+function maxShuffleCount() {
+  const raw = Number(state.maxShuffles);
+  if (!String(state.maxShuffles).trim() || !Number.isFinite(raw)) return PARLAY_RESULT_LIMIT;
+  return Math.min(PARLAY_RESULT_LIMIT, Math.max(2, Math.floor(raw)));
 }
 function sportOf(match) { return match.sport || 'Football'; }
 function phaseOf(match) { return match.phase || 'today'; }
