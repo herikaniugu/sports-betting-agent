@@ -82,6 +82,18 @@ function modelFor(match) {
       overround
     };
   }
+  if (match.noOu || !Number.isFinite(Number(match.ou)) || Number(match.ou) <= 0) {
+    const adjusted = market.map((prob, index) => Math.max(prob, 0.001) * (index === 0 ? state.modelAdjust.home : index === 2 ? state.modelAdjust.away : 1));
+    const total = adjusted.reduce((sum, value) => sum + value, 0);
+    return {
+      type: 'logistic',
+      probs: adjusted.map(value => value / total),
+      ou: [0.5, 0.5],
+      topScores: [],
+      lambda: null,
+      overround
+    };
+  }
   const fitted = fittedLambda(match, market);
   const lh = fitted.lh * state.modelAdjust.home;
   const la = fitted.la * state.modelAdjust.away;
