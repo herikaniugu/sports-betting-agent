@@ -28,7 +28,7 @@
       <span class="api-pill">SPORTYBET API</span>
     </div>
     <div class="account">
-      <div id="dataStatus" class="data-status" aria-live="polite" title="Odds update automatically every 15 seconds"><i></i><span id="dataStatusText">Auto · updating…</span></div>
+      <div id="dataStatus" class="data-status" aria-live="polite" title="Odds update automatically every 60 seconds"><i></i><span id="dataStatusText">Auto · updating…</span></div>
       <button id="donateToggle" class="donate-toggle" aria-haspopup="dialog" aria-expanded="false" title="Support this project">Donate</button>
       <button id="advisorToggle" class="advisor-toggle" aria-haspopup="dialog" aria-expanded="false" title="Open Bet Advisor for today's odds and bets">Bet Advisor</button>
       <button id="betslipToggle" class="betslip-toggle mobile-only" aria-controls="betslip" aria-expanded="false">Betslip (<span data-mobile-bet-count>0</span>)</button>
@@ -72,15 +72,15 @@
             <button class="tab" data-market="ou" role="tab" aria-selected="false">Over / Under</button>
           </div>
           <div class="filters">
-            <label class="filter-label">Min odds
-              <input id="minOdds" type="range" min="1.05" max="3" step="0.05" value="1.3" />
-              <span id="minOddsValue">1.30</span>
+            <label class="filter-label">Odds
+              <input id="minOdds" type="range" min="1.05" max="3" step="0.05" value="1.1" />
+              <span id="minOddsValue">1.10</span>
             </label>
-            <label class="filter-label">Min probability
-              <input id="minProb" type="range" min="0" max="100" step="1" value="60" />
-              <span id="minProbValue">60%</span>
+            <label class="filter-label">Probability
+              <input id="minProb" type="range" min="0" max="100" step="1" value="75" />
+              <span id="minProbValue">75%</span>
             </label>
-            <label class="filter-label">Max folds
+            <label class="filter-label">Folds
               <span class="select-wrap">
                 <select id="maxFolds">
                   <option value="2">2</option>
@@ -136,7 +136,7 @@
             <div class="insight-tabs" role="tablist" aria-label="Insights views">
               <button id="tab-picks" class="insight-tab active" data-insight-tab="picks" role="tab" aria-selected="true" aria-controls="picksPanel">Picks</button>
               <button id="tab-split" class="insight-tab" data-insight-tab="split" role="tab" aria-selected="false" aria-controls="splitPanel">Split Bets</button>
-              <button id="tab-parlay" class="insight-tab" data-insight-tab="parlay" role="tab" aria-selected="false" aria-controls="parlayPanel">Generate</button>
+              <button id="tab-parlay" class="insight-tab" data-insight-tab="parlay" role="tab" aria-selected="false" aria-controls="parlayPanel">Auto</button>
             </div>
             <section id="picksPanel" class="insight-panel" role="tabpanel" aria-labelledby="tab-picks">
               <div class="panel-heading">
@@ -163,7 +163,7 @@
                 <span class="select-wrap">
                   <select id="maxShuffles" aria-label="Maximum number of shuffled betslips">
                     <option value="2">2</option>
-                    <option value="3">3</option>
+                    <option value="3" selected>3</option>
                     <option value="4">4</option>
                     <option value="5">5</option>
                   </select>

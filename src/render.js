@@ -101,7 +101,7 @@ function renderParlays() {
     : 'Need at least ' + legs + ' qualifying bets for a betslip';
 
   if (!shown.length) {
-    els.parlays.innerHTML = '<p class="empty-bet">No betslips yet. Widen the filters or lower Max folds in Picks.</p>';
+    els.parlays.innerHTML = '<p class="empty-bet">No betslips yet. Widen the filters or lower Folds in Picks.</p>';
     return;
   }
 

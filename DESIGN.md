@@ -17,7 +17,7 @@ SportyBet public APIs
   GET /api/data (Vercel function or local node server)
          |
          v
-  browser bootstrap + 15s refresh
+  browser bootstrap + 60s refresh
          |
          v
   index.html + styles.css + assets/app.min.js
@@ -48,7 +48,7 @@ The browser never calls SportyBet directly. It calls only same-origin `/api/data
 | `src/model.js` | Odds conversion, Poisson model, groups, filters |
 | `src/render.js` | Matches, picks, betslip, stats, and shared render helpers |
 | `src/events.js` | Filter, tab, match, betslip, and drawer event listeners |
-| `src/snapshot.js` | API-only bootstrap, status label, 15-second auto refresh |
+| `src/snapshot.js` | API-only bootstrap, status label, 60-second auto refresh |
 | `src/advisor.js` | Bet Advisor answers, thread, dialog modes, and listeners |
 | `src/donate.js` | Donate dialog, presets, custom amount, copy actions |
 | `src/main.js` | Initial render, sticky-height sync, bootstrap call |
@@ -68,7 +68,7 @@ The browser never calls SportyBet directly. It calls only same-origin `/api/data
 8. Events are normalized into match objects, enriched for live rows, and deduplicated by `id|sport|phase`.
 9. The response replaces `MATCHES`, rebuilds league filters, and rerenders.
 10. The splash hides only after the first data response.
-11. `setInterval` calls `/api/data` every 15 seconds and rerenders only when `updatedAt` changes.
+11. `setInterval` calls `/api/data` every 60 seconds and rerenders only when `updatedAt` changes.
 
 Vercel caches `/api/data` with `public, s-maxage=15, must-revalidate`, so many visitors share one short-lived fresh response. The local server uses `no-store`.
 
@@ -146,13 +146,13 @@ Covers the first paint with the text-only `SPORTS BETTING AGENT` mark, a slim an
 Holds schedule and sport navigation. On desktop it is sticky. At `<=1000px` it becomes a fixed drawer and includes the `SPORTS BETTING AGENT` mark and `api-pill` with `SPORTYBET API`.
 
 ### Toolbar
-Contains market tabs (`3way`, `ou`), min odds, min probability, a Max folds select (`2-30`), and league filter. It is sticky below the topbar. Sport/phase navigation is in the sidebar; bet mode is in the betslip. Over / Under hides matches without O/U lines.
+Contains market tabs (`3way`, `ou`), odds, probability, a Folds select (`2-30`), and league filter. It is sticky below the topbar. Sport/phase navigation is in the sidebar; bet mode is in the betslip. Over / Under hides matches without O/U lines.
 
 ### Matches column
 Uses the main document scroller. Date, league, and match rows share one grid so time, teams, and odds stay aligned. Date and league headers stick below the toolbar. 3 Way / 2 Way rows show 1/X/2 with an empty draw cell for two-way sports; Over / Under rows show the line under Goals and Over/Under odds in their own columns. Live rows also show status/time and score.
 
 ### Insights column
-Uses `Picks`, `Split Bets`, and `Generate` tabs. The toolbar's `Max folds` select offers `2-30` and defaults to `10`; it caps displayed picks, total fold odds, the bets loaded by `Add folds`, the Split Bets tab's qualifying pool, and the leg count of generated betslips. The Generate tab's `Betslip Generator` panel has a `Max shuffles` select with options `2-5`, default `5`, capping the number of shuffled betslips. It shuffles all qualifying bets (every market line meeting the odds/probability filters, one leg per match) into that many distinct betslips with Max folds legs each, and `Add` loads the displayed betslip as a multiple betslip. The split bets tab always offers two splits with no split-count input; the top qualifying picks are divided in order into two even groups, so 12 picks produce `a+b+c+d+e+f` and `g+h+i+j+k+l`. Each row displays total odds as the product of its leg odds and loads that split into the multiple-mode betslip using the shared stake. The panel is sticky/full-height on wide screens and stacks below the matches on narrower screens. Detailed model stats open through each pick's `Stats` button, with an adjacent `Add` button that hides once the pick is in the betslip and returns after that bet is removed.
+Uses `Picks`, `Split Bets`, and `Auto` tabs. The toolbar's `Folds` select offers `2-30` and defaults to `10`; it caps displayed picks, total fold odds, the bets loaded by `Add folds`, the number of picks split across Split Bets, and the leg count of generated betslips. The Auto tab's `Betslip Generator` panel has a `Max shuffles` select with options `2-5`, default `3`, capping the number of shuffled betslips. It shuffles all qualifying bets (every market line meeting the odds/probability filters, one leg per match) into that many distinct betslips with Folds legs each, and `Add` loads the displayed betslip as a multiple betslip. The split bets tab always offers two splits with no split-count input and uses the same number of top picks as the Picks tab; they are divided in order into two even groups, so 12 picks produce `a+b+c+d+e+f` and `g+h+i+j+k+l`. Each row displays total odds as the product of its leg odds and loads that split into the multiple-mode betslip using the shared stake. The panel is sticky/full-height on wide screens and stacks below the matches on narrower screens. Detailed model stats open through each pick's `Stats` button, with an adjacent `Add` button that hides once the pick is in the betslip and returns after that bet is removed.
 
 ### Betslip
 Contains `Single`, `Multiple`, and `System` mode buttons with `Multiple` active by default, the bet list, stake input, totals led by a `Hit Probability` label from market probabilities, a `Copy betslip data` button that appears only when the slip has entries, the `Bet on site` link, and a local-analysis disclaimer. The JSON payload includes match, market, selection, odds, probabilities, stake mode, stake, totals, and an `automation` hint for external Playwright MCP use: prepare the slip, require explicit confirmation, click `Place Bet` and `Confirm`, record the booking code, then continue to the next betslip; the app itself places no wagers. Entries are unique by match ID, market, and selection; reselecting a line updates its odds/probability instead of duplicating it. It is sticky/full-height on desktop and a fixed drawer opened by the topbar `Betslip` toggle or bottom-right FAB on small screens.
@@ -183,7 +183,7 @@ Breakpoints:
 - Insight and market tablists support `Left`, `Right`, `Home`, and `End`; toggles expose `aria-expanded`/`aria-controls`.
 
 ## Auto update
-Auto update is the only fetch path. The splash waits for the first `/api/data` response, then a 15-second interval keeps refreshing. The status label always begins with `Auto`. There are no manual controls, no static snapshot mode, no dynamic mode switch, no data-file reload, and no scheduled workflow.
+Auto update is the only fetch path. The splash waits for the first `/api/data` response, then a 60-second interval keeps refreshing. The status label always begins with `Auto`. There are no manual controls, no static snapshot mode, no dynamic mode switch, no data-file reload, and no scheduled workflow.
 
 Failed refreshes do not clear the current snapshot; the status shows `Auto · update failed` and the next interval retries. Vercel's CDN cache can serve data up to 15 seconds old.
 

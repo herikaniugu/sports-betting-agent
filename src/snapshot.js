@@ -2,7 +2,7 @@ let lastUpdatedAt = null;
 let dataBusy = false;
 let snapshotSignature = null;
 
-const AUTO_INTERVAL_MS = 15 * 1000;
+const AUTO_INTERVAL_MS = 60 * 1000;
 let autoTimer = null;
 
 function setDataStatus(text, mode) {
@@ -13,12 +13,12 @@ function setDataStatus(text, mode) {
 
 function relativeTime(timestamp) {
   const seconds = Math.max(0, Math.floor((Date.now() - timestamp) / 1000));
-  if (seconds < 45) return 'just now';
-  const minutes = Math.round(seconds / 60);
+  if (seconds < 60) return seconds + (seconds === 1 ? ' second ago' : ' seconds ago');
+  const minutes = Math.floor(seconds / 60);
   if (minutes < 60) return minutes + (minutes === 1 ? ' minute ago' : ' minutes ago');
-  const hours = Math.round(minutes / 60);
+  const hours = Math.floor(minutes / 60);
   if (hours < 24) return hours + (hours === 1 ? ' hour ago' : ' hours ago');
-  const days = Math.round(hours / 24);
+  const days = Math.floor(hours / 24);
   return days + (days === 1 ? ' day ago' : ' days ago');
 }
 
@@ -52,6 +52,7 @@ async function applyFreshData() {
   setDataStatus('Auto · updating…');
   try {
     const snapshot = await fetchSnapshot();
+    if (!snapshot.matches.length && MATCHES.length) throw new Error('Empty API snapshot');
     if (snapshot.updatedAt !== snapshotSignature) {
       snapshotSignature = snapshot.updatedAt;
       applySnapshot(snapshot);
@@ -86,4 +87,4 @@ async function bootstrap() {
   setTimeout(() => { els.splash.hidden = true; }, Math.max(0, 350 - (Date.now() - started)));
 }
 
-setInterval(refreshLastUpdated, 30000);
+setInterval(refreshLastUpdated, 1000);

@@ -38,7 +38,7 @@ Maintain a compact demo-only dashboard for public SportyBet multi-sport odds. Th
 - `src/model.js`: odds conversion, Poisson model, groups, filters, parlay and split combinations.
 - `src/render.js`: matches, picks, parlays, splits, betslip, stats, clipboard JSON export, and shared render helpers.
 - `src/events.js`: filter, tab, match, betslip, clipboard, and drawer listeners.
-- `src/snapshot.js`: API-only bootstrap, snapshot validation, status label, 15-second auto refresh.
+- `src/snapshot.js`: API-only bootstrap, snapshot validation, status label, 60-second auto refresh.
 - `src/advisor.js`: Bet Advisor answers, thread, dialog modes, listeners.
 - `src/donate.js`: Donate dialog, presets, custom amount, copy actions.
 - `src/main.js`: initial render, sticky-height sync, bootstrap call.
@@ -121,7 +121,7 @@ No other data endpoints exist. There is no bootstrap endpoint, status endpoint, 
 - The first response replaces `MATCHES`, rebuilds league filters, and rerenders.
 - `setInterval` calls `/api/data` every `15 * 1000` ms after bootstrap.
 - The status label always starts with `Auto`.
-- If a refresh fails, status becomes `Auto · update failed`; the next 15-second retry continues.
+- If a refresh fails, status becomes `Auto · update failed`; the next 60-second retry continues.
 - `file://` is not supported because the only fetch path is same-origin `/api/data`.
 
 ## Mapping rules
@@ -140,22 +140,22 @@ No other data endpoints exist. There is no bootstrap endpoint, status endpoint, 
 - Do not emit unused fields such as `period`.
 
 ## App state
-- `minOdds: 1.3`
-- `minProb: 60`
+- `minOdds: 1.1`
+- `minProb: 75`
 - `league: 'all'`
 - `sport: 'Football'`
 - `phase: 'today'`
 - `market: '3way'`
 - `betMode: 'multiple'`
 - `maxFolds: 10`
-- `maxShuffles: 5`
+- `maxShuffles: 3`
 - `insightTab: 'picks'`
 
 The Over / Under tab hides matches without O/U lines. In the 3 Way / 2 Way tab, two-way sports rows add an empty draw cell so Home and Away align under the 1 and 2 columns.
 
-The insights column switches between `Picks`, `Split Bets`, and `Generate` tabs. Picks and folds require both `odds >= minOdds` and `prob * 100 >= minProb`. The toolbar has a `Max folds` select with options `2-30`, default `10`; it caps displayed picks, fold odds, `Add folds`, the Split Bets tab's qualifying pool, and the leg count of generated betslips. The Generate tab's `Betslip Generator` panel has a `Max shuffles` select with options `2-5`, default `5`, which caps how many shuffled betslips are shown. It shuffles all qualifying bets (every market line meeting the odds/probability filters, one leg per match) into that many distinct betslips with Max folds legs each, shows an `X% hit probability` label from normalized market probabilities, and loads a chosen betslip into the multiple betslip. Generated slips stay stable until the qualifying pool, Max folds, or Max shuffles changes, and `Add` loads the displayed slip. Each pick has an `Add` button after `Stats`; it hides once that line is in the betslip and reappears when the line is removed there.
+The insights column switches between `Picks`, `Split Bets`, and `Auto` tabs. Picks and folds require both `odds >= minOdds` and `prob * 100 >= minProb`. The toolbar has a `Folds` select with options `2-30`, default `10`; it caps displayed picks, fold odds, `Add folds`, the number of picks split across Split Bets, and the leg count of generated betslips. The Auto tab's `Betslip Generator` panel has a `Max shuffles` select with options `2-5`, default `3`, which caps how many shuffled betslips are shown. It shuffles all qualifying bets (every market line meeting the odds/probability filters, one leg per match) into that many distinct betslips with Folds legs each, shows an `X% hit probability` label from normalized market probabilities, and loads a chosen betslip into the multiple betslip. Generated slips stay stable until the qualifying pool, Folds, or Max shuffles changes, and `Add` loads the displayed slip. Each pick has an `Add` button after `Stats`; it hides once that line is in the betslip and reappears when the line is removed there.
 
-The Split Bets tab always builds two splits and has no split-count input. The top qualifying picks are split in order into two even groups, so 12 picks produce `a+b+c+d+e+f` and `g+h+i+j+k+l`; two splits need at least four qualifying picks. Each row shows total odds as the product of its leg odds (with the multiplication in a tooltip), a hit probability matching the betslip's Multiple-mode product, and loads that split into the multiple-mode betslip using the shared stake.
+The Split Bets tab always builds two splits and has no split-count input. The same number of top picks as the Picks tab are split in order into two even groups, so 12 picks produce `a+b+c+d+e+f` and `g+h+i+j+k+l`; two splits need at least four qualifying picks. Each row shows total odds as the product of its leg odds (with the multiplication in a tooltip), a hit probability matching the betslip's Multiple-mode product, and loads that split into the multiple-mode betslip using the shared stake.
 
 A betslip entry is unique by match ID, market, and selection. Clicking the same line again refreshes its odds/probability instead of adding a duplicate; `Add folds` also skips repeated keys. The betslip opens in Multiple mode. Totals start with a `Hit Probability` label from stored market probabilities: average in Single mode, all-leg product in Multiple mode, and at-least-all-but-one probability in System mode.
 
@@ -180,7 +180,7 @@ A betslip entry is unique by match ID, market, and selection. Clicking the same 
 - Run an HTML ID versus `getElementById` consistency check.
 - Browser console errors at `error` level must be zero.
 - First load must show the splash, then `Auto · last updated ...` after the first `/api/data` response.
-- Network must show repeated `/api/data` requests every 15 seconds and no `data.js`, `/api/bootstrap`, `/api/status`, `/api/update-data`, or `/api/last-update` requests.
+- Network must show repeated `/api/data` requests every 60 seconds and no `data.js`, `/api/bootstrap`, `/api/status`, `/api/update-data`, or `/api/last-update` requests.
 - Security checks: `GET /server.js`, `/api/_scrape.js`, `/src/core.js`, `/SKILL.md`, `/DESIGN.md`, `/data.js`, and `/.github/...` must return `404`; `POST` to a static file must return `405`.
 - Confirm no secret-like strings exist in source files and no `.playwright-mcp` artifacts remain.
 - Donate dialog must open, show four amount presets, show all three payment IDs, and copy each value.
@@ -204,7 +204,7 @@ Use the existing document-scroller/sticky layout and design tokens in `styles.cs
 - Minimal requests can return CloudFront `403`; use the browser-like headers above.
 - Live counts and snapshot timestamps change constantly; do not assert exact counts.
 - CDN caching is approximate; `s-maxage=15` means the cached response can be up to 15 seconds old.
-- Vercel function timeouts can fail during upstream slowness; the UI keeps retrying every 15 seconds.
+- Vercel function timeouts can fail during upstream slowness; the UI keeps retrying every 60 seconds.
 - `file://` cannot fetch `/api/data`; use the local server or Vercel.
 - Allow a `ResizeObserver` tick or reload before asserting sticky offsets after a viewport change.
 - Model probabilities are heuristic diagnostics, not guarantees.

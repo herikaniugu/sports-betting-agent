@@ -1,6 +1,6 @@
 const state = {
-  minOdds: 1.3,
-  minProb: 60,
+  minOdds: 1.1,
+  minProb: 75,
   league: 'all',
   sport: 'Football',
   phase: 'today',
@@ -8,7 +8,7 @@ const state = {
   market: '3way',
   betMode: 'multiple',
   maxFolds: 10,
-  maxShuffles: 5,
+  maxShuffles: 3,
   insightTab: 'picks',
   modelAdjust: { home: 1, away: 1 },
   bets: [],
@@ -18,7 +18,6 @@ const state = {
 };
 
 const OUTCOMES = ['Home', 'Draw', 'Away'];
-const PARLAY_POOL_LIMIT = 12;
 const PARLAY_RESULT_LIMIT = 5;
 const SPLIT_COUNT = 2;
 const SPLIT_MIN_LEGS = 2;

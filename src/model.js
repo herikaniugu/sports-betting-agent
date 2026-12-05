@@ -201,14 +201,6 @@ function qualifyingBets() {
   }).sort((a, b) => b.line.prob - a.line.prob);
 }
 
-function parlayPool() {
-  return highProbabilityMatches().slice(0, Math.min(foldLimit(), PARLAY_POOL_LIMIT)).map(item => {
-    const model = modelFor(item.match);
-    const modelProbValue = model ? modelProb(item.match, model, item.line) : item.line.prob;
-    return { ...item, modelP: modelProbValue, edge: modelProbValue * item.line.odds - 1 };
-  });
-}
-
 function shuffleBets(items) {
   const shuffled = items.slice();
   for (let index = shuffled.length - 1; index > 0; index--) {
@@ -255,7 +247,11 @@ function syncBetslips() {
 }
 
 function splitOptions() {
-  const pool = parlayPool();
+  const pool = highProbabilityMatches().slice(0, foldLimit()).map(item => {
+    const model = modelFor(item.match);
+    const modelProbValue = model ? modelProb(item.match, model, item.line) : item.line.prob;
+    return { ...item, modelP: modelProbValue, edge: modelProbValue * item.line.odds - 1 };
+  });
   if (pool.length < SPLIT_COUNT * SPLIT_MIN_LEGS) return [];
   const size = Math.ceil(pool.length / SPLIT_COUNT);
   const results = [];

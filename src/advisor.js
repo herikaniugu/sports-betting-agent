@@ -165,7 +165,7 @@ function advisorAnswerPlan() {
     lines.push(...numberLines(picks, pickLine));
     lines.push('', 'Add the ones you like and I will fold them into the plan.');
   } else {
-    lines.push('- Nothing matches the current filters. Widen min odds or min probability and I will rebuild the shortlist.');
+    lines.push('- Nothing matches the current filters. Widen odds or probability and I will rebuild the shortlist.');
   }
 
   const live = MATCHES.filter(match => match.live);
@@ -239,7 +239,7 @@ function advisorAnswerWatch() {
 
 function advisorAnswerValue() {
   const candidates = advisorValueCandidates();
-  if (!candidates.length) return 'No value picks\nNothing passes both filters right now. Widen min probability or min odds and I will widen the board.';
+  if (!candidates.length) return 'No value picks\nNothing passes both filters right now. Widen probability or odds and I will widen the board.';
   return [
     'Value board',
     'Best price-to-model fit',
@@ -270,7 +270,7 @@ function advisorAnswerMargin() {
 function advisorAnswerUpdates() {
   return [
     'Market freshness',
-    'Auto refresh is active and pulls the latest SportyBet snapshot from /api/data every 15 seconds.',
+    'Auto refresh is active and pulls the latest SportyBet snapshot from /api/data every 60 seconds.',
     '',
     '- Status: ' + els.dataStatusText.textContent,
     '- Snapshot: ' + (lastUpdatedAt ? relativeTime(lastUpdatedAt) : 'pending'),
