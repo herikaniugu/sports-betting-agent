@@ -36,7 +36,7 @@ async function fetchSnapshot() {
     throw new Error('Invalid API snapshot');
   }
   const matches = result.matches.filter(isValidMatch);
-  if (result.matches.length && !matches.length) throw new Error('Invalid API snapshot');
+  if (!matches.length) throw new Error('Empty API snapshot');
   return { ...result, matches };
 }
 
@@ -52,7 +52,7 @@ async function applyFreshData() {
   setDataStatus('Auto · updating…');
   try {
     const snapshot = await fetchSnapshot();
-    if (!snapshot.matches.length && MATCHES.length) throw new Error('Empty API snapshot');
+    if (!snapshot.matches.length) throw new Error('Empty API snapshot');
     if (snapshot.updatedAt !== snapshotSignature) {
       snapshotSignature = snapshot.updatedAt;
       applySnapshot(snapshot);
