@@ -3,7 +3,10 @@ let dataBusy = false;
 let snapshotSignature = null;
 
 const AUTO_INTERVAL_MS = 60 * 1000;
+const FETCH_TIMEOUT_MS = 12 * 1000;
+const STALE_GRACE_MS = 5 * 60 * 1000;
 let autoTimer = null;
+const emptySince = new Map();
 
 function setDataStatus(text, mode) {
   els.dataStatusText.textContent = text;
@@ -30,14 +33,57 @@ function isValidMatch(match) {
 }
 
 async function fetchSnapshot() {
-  const response = await fetch('/api/data', { cache: 'no-store' });
-  const result = await response.json().catch(() => ({}));
-  if (!response.ok || !result.ok || typeof result.updatedAt !== 'string' || !Array.isArray(result.matches)) {
-    throw new Error('Invalid API snapshot');
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), FETCH_TIMEOUT_MS);
+  try {
+    const response = await fetch('/api/data', { cache: 'no-store', signal: controller.signal });
+    const result = await response.json().catch(() => ({}));
+    if (!response.ok || !result.ok || typeof result.updatedAt !== 'string' || !Array.isArray(result.matches)) {
+      throw new Error('Invalid API snapshot');
+    }
+    const matches = result.matches.filter(isValidMatch);
+    if (!matches.length) throw new Error('Empty API snapshot');
+    return { ...result, matches };
+  } finally {
+    clearTimeout(timer);
   }
-  const matches = result.matches.filter(isValidMatch);
-  if (!matches.length) throw new Error('Empty API snapshot');
-  return { ...result, matches };
+}
+
+function matchKey(match) {
+  return match.id + '|' + (match.sport || 'Football') + '|' + (match.phase || 'today');
+}
+
+function countBySport(matches) {
+  const counts = new Map();
+  matches.forEach(match => {
+    const sport = match.sport || 'Football';
+    counts.set(sport, (counts.get(sport) || 0) + 1);
+  });
+  return counts;
+}
+
+function mergeSnapshot(previous, next) {
+  const refreshed = new Set((next.bySport || []).map(row => row.sport));
+  const nextCounts = countBySport(next.matches);
+  const previousCounts = countBySport(previous);
+  const now = Date.now();
+
+  const kept = previous.filter(match => {
+    const sport = match.sport || 'Football';
+    if (nextCounts.get(sport)) {
+      emptySince.delete(sport);
+    } else if (!emptySince.has(sport)) {
+      emptySince.set(sport, now);
+    }
+    if (!refreshed.has(sport)) return true;
+    if (nextCounts.get(sport)) return false;
+    if (!previousCounts.get(sport)) return false;
+    return now - (emptySince.get(sport) || now) < STALE_GRACE_MS;
+  });
+
+  const merged = new Map();
+  kept.concat(next.matches).forEach(match => merged.set(matchKey(match), match));
+  return [...merged.values()];
 }
 
 function applySnapshot(next) {
@@ -52,10 +98,11 @@ async function applyFreshData() {
   setDataStatus('Auto · updating…');
   try {
     const snapshot = await fetchSnapshot();
-    if (!snapshot.matches.length) throw new Error('Empty API snapshot');
-    if (snapshot.updatedAt !== snapshotSignature) {
+    const matches = mergeSnapshot(MATCHES, snapshot);
+    if (!matches.length) throw new Error('Empty API snapshot');
+    if (snapshot.updatedAt !== snapshotSignature || matches.length !== MATCHES.length) {
       snapshotSignature = snapshot.updatedAt;
-      applySnapshot(snapshot);
+      applySnapshot({ ...snapshot, matches });
     }
     lastUpdatedAt = Date.parse(snapshot.updatedAt) || Date.now();
     els.dataStatus.classList.remove('error');

@@ -5,6 +5,7 @@ const { collectSnapshot } = require('./api/_scrape');
 
 const root = __dirname;
 const port = 8765;
+let lastSnapshot = null;
 const staticFiles = new Set([
   '/index.html',
   '/assets/styles.min.css',
@@ -42,7 +43,8 @@ const server = http.createServer(async (req, res) => {
 
   if (pathname === '/api/data') {
     try {
-      const snapshot = await collectSnapshot([]);
+      const snapshot = await collectSnapshot(lastSnapshot ? lastSnapshot.matches : []);
+      lastSnapshot = snapshot;
       json(res, 200, {
         ok: true,
         updatedAt: snapshot.updatedAt,
@@ -50,10 +52,24 @@ const server = http.createServer(async (req, res) => {
         total: snapshot.matches.length,
         scraped: snapshot.scraped,
         live: snapshot.live,
-        bySport: snapshot.bySport
+        bySport: snapshot.bySport,
+        stale: false
       });
     } catch (error) {
       console.error('Snapshot failed:', error);
+      if (lastSnapshot && lastSnapshot.matches.length) {
+        json(res, 200, {
+          ok: true,
+          updatedAt: lastSnapshot.updatedAt,
+          matches: lastSnapshot.matches,
+          total: lastSnapshot.matches.length,
+          scraped: lastSnapshot.scraped,
+          live: lastSnapshot.live,
+          bySport: lastSnapshot.bySport,
+          stale: true
+        });
+        return;
+      }
       json(res, 500, { ok: false, error: 'Unable to load odds' });
     }
     return;
